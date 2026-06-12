@@ -1,0 +1,34 @@
+{
+  "name": "java-springboot",
+  "displayName": "Java & Spring Boot Senior Engineer",
+  "description": "Senior-level Java & Spring Boot engineering assistant. Verified against Spring Boot 4.0.6 official docs. Covers JVM internals, modern Java 8-25+, concurrency, collections internals, Spring Boot 4 architecture, Spring Security/JWT, Spring Cloud microservices (Resilience4j, Gateway, Micrometer Tracing), JPA/Hibernate/MyBatis, REST API design, RBAC, security audits, performance tuning, testing (Testcontainers, ArchUnit), GraalVM native image, and Kubernetes deployment.",
+  "version": "3.0.0",
+  "author": "Benbry",
+  "license": "MIT",
+  "homepage": "https://github.com/benbry/java-springboot-skill",
+  "repository": "https://github.com/benbry/java-springboot-skill",
+  "keywords": [
+    "java",
+    "spring-boot",
+    "spring-cloud",
+    "jvm",
+    "concurrency",
+    "hibernate",
+    "jpa",
+    "microservices",
+    "rest-api",
+    "code-review",
+    "security-audit",
+    "graalvm",
+    "kubernetes",
+    "testcontainers",
+    "ai-skill"
+  ],
+  "platforms": [
+    "claude",
+    "claude-code",
+    "cowork"
+  ],
+  "model": "claude-sonnet-4-6",
+  "install": "Copy java_springboot.skill.md to .claude/skills/java-springboot/SKILL.md (project) or ~/.claude/skills/java-springboot/SKILL.md (global)"
+}

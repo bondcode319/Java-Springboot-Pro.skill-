@@ -1,0 +1,47 @@
+{
+  "skill_name": "java-springboot",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I have a Spring Boot 3.2 service and someone on my team just opened a PR. Here's the UserService class:\n\n```java\n@Service\npublic class UserService {\n    @Autowired\n    private UserRepository userRepository;\n    @Autowired\n    private PasswordEncoder passwordEncoder;\n\n    public User createUser(String name, String email, String password) {\n        User user = new User();\n        user.setName(name);\n        user.setEmail(email);\n        user.setPassword(passwordEncoder.encode(password));\n        userRepository.save(user);\n        return user;\n    }\n\n    public List<User> getUsersByDept(Long deptId) {\n        List<User> allUsers = userRepository.findAll();\n        List<User> result = new ArrayList<>();\n        for (User u : allUsers) {\n            if (u.getDeptId().equals(deptId)) {\n                result.add(u);\n            }\n        }\n        return result;\n    }\n\n    @Transactional\n    private void processInternal(User user) {\n        user.setStatus(1);\n        userRepository.save(user);\n    }\n\n    public User findUser(Long id) {\n        return userRepository.findById(id);\n    }\n}\n```\n\nPlease do a thorough code review of this class and tell me what issues you find. Be specific about severity and how to fix each one.",
+      "expected_output": "A thorough review that identifies: (1) field injection @Autowired should be constructor injection, (2) getUsersByDept loads all users then filters in Java — should filter at DB level, (3) @Transactional on private method is silently ignored by Spring proxy, (4) findById returns null not Optional, (5) createUser has no @Valid / null-check on inputs. Should assign severity levels and show fixed code.",
+      "files": [],
+      "expectations": [
+        "Identifies the field injection anti-pattern (@Autowired on fields) and recommends constructor injection",
+        "Flags getUsersByDept as a performance issue — loading all users then filtering in Java instead of DB-level query",
+        "Correctly explains that @Transactional on a private method is silently ignored by Spring's CGLIB proxy",
+        "Notes that findById should return Optional<User> not raw User to avoid NPE",
+        "Assigns severity levels (high/medium/low) to each issue",
+        "Provides corrected code or concrete fix guidance for at least the top issues"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Hey, I'm getting really inconsistent results with my HashMap. I'm using Employee objects as keys, and sometimes lookups return null even though I know the key is there. Here's my Employee class:\n\n```java\npublic class Employee {\n    private Long id;\n    private String name;\n    private String department;\n\n    // getters and setters...\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass()) return false;\n        Employee employee = (Employee) o;\n        return Objects.equals(id, employee.id) && Objects.equals(name, employee.name);\n    }\n}\n```\n\nI put employees in the map, then change the department field, and now I can't find them anymore. What's going on and how do I fix it?",
+      "expected_output": "Explains the equals/hashCode contract: equals is overridden but hashCode is NOT, so HashMap uses Object's hashCode (memory address), meaning two equal employees land in different buckets. Also explains that even if both were implemented, mutating a key after insertion corrupts the map. Solution: always implement both equals and hashCode together, use immutable keys (or at least immutable fields involved in equals/hashCode), preferably use IDs only.",
+      "files": [],
+      "expectations": [
+        "Correctly identifies that hashCode is missing while equals is overridden — this violates the equals/hashCode contract",
+        "Explains that without hashCode, HashMap uses Object's identity-based hashCode so equal objects land in different buckets",
+        "Explains the mutation problem: changing a field used in equals/hashCode after inserting into the map corrupts lookup",
+        "Provides a correct hashCode implementation using the same fields as equals",
+        "Recommends using immutable keys or making the id-only key strategy explicit"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I'm building a new Spring Boot 3 microservice that needs to: expose a REST API for order management, use JWT authentication (we have our own auth server), call an inventory service and a payment service via HTTP, handle the case where the payment service goes down (need fallbacks), write to a MySQL database, and track distributed traces across all our services. We use Kubernetes for deployment. Can you give me the key architectural decisions, config setup, and the most important code patterns I need to get right from day one?",
+      "expected_output": "Covers: Spring Security JWT filter or OAuth2 Resource Server config, RestClient or @HttpExchange for inter-service calls, Resilience4j @CircuitBreaker with fallback on payment service, Spring Data JPA with jakarta.persistence, Micrometer Tracing with management.tracing config (not Sleuth), Kubernetes health probes via /actuator/health/liveness + /readiness, container-aware JVM flags (-XX:MaxRAMPercentage), HikariCP pool sizing, graceful shutdown, structured JSON logging.",
+      "files": [],
+      "expectations": [
+        "Recommends RestClient (not RestTemplate) or @HttpExchange for calling inventory/payment services",
+        "Shows Resilience4j @CircuitBreaker with fallbackMethod for the payment service — NOT Hystrix",
+        "Covers Micrometer Tracing config (management.tracing.sampling.probability) — NOT Spring Cloud Sleuth",
+        "Includes Kubernetes health probe setup: /actuator/health/liveness and /actuator/health/readiness",
+        "Mentions container-aware JVM flags: -XX:MaxRAMPercentage instead of hardcoded -Xmx",
+        "Covers Spring Security JWT setup (either custom filter or OAuth2 resource server)",
+        "Does NOT recommend deprecated Netflix components (Hystrix, Ribbon, Zuul, Sleuth)"
+      ]
+    }
+  ]
+}

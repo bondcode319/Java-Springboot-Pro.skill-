@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eval Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --border: #e8e6dc;
+      --text: #141413;
+      --text-muted: #b0aea5;
+      --accent: #d97757;
+      --accent-hover: #c4613f;
+      --green: #788c5d;
+      --green-bg: #eef2e8;
+      --red: #c44;
+      --red-bg: #fceaea;
+      --header-bg: #141413;
+      --header-text: #faf9f5;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .header .instructions {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 0.25rem;
+    }
+    .header .progress {
+      font-size: 0.875rem;
+      opacity: 0.8;
+      text-align: right;
+    }
+
+    /* ---- Main content ---- */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ---- Sections ---- */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-shrink: 0;
+    }
+    .section-header {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .section-body {
+      padding: 1rem;
+    }
+
+    /* ---- Config badge ---- */
+    .config-badge {
+      display: inline-block;
+      padding: 0.2rem 0.625rem;
+      border-radius: 9999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-left: 0.75rem;
+      vertical-align: middle;
+    }
+    .config-badge.config-primary {
+      background: rgba(33, 150, 243, 0.12);
+      color: #1976d2;
+    }
+    .config-badge.config-baseline {
+      background: rgba(255, 193, 7, 0.15);
+      color: #f57f17;
+    }
+
+    /* ---- Prompt ---- */
+    .prompt-text {
+      white-space: pre-wrap;
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+
+    /* ---- Outputs ---- */
+    .output-file {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .output-file + .output-file {
+      margin-top: 1rem;
+    }
+    .output-file-header {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .output-file-header .dl-btn {
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+    .output-file-header .dl-btn:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    .output-file-content {
+      padding: 0.75rem;
+      overflow-x: auto;
+    }
+    .output-file-content pre {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .output-file-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+    .output-file-content iframe {
+      width: 100%;
+      height: 600px;
+      border: none;
+    }
+    .output-file-content table {
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      width: 100%;
+    }
+    .output-file-content table td,
+    .output-file-content table th {
+      border: 1px solid var(--border);
+      padding: 0.375rem 0.5rem;
+      text-align: left;
+    }
+    .output-file-content table th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+    .output-file-content .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .output-file-content .download-link:hover {
+      background: var(--border);
+    }
+    .empty-state {
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* ---- Feedback ---- */
+    .prev-feedback {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.625rem 0.75rem;
+      margin-top: 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .prev-feedback-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.25rem;
+      color: var(--text-muted);
+    }
+    .feedback-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--text);
+    }
+    .feedback-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .feedback-status {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      min-height: 1.1em;
+    }
+
+    /* ---- Grades (collapsible) ---- */
+    .grades-toggle {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .grades-toggle:hover {
+      color: var(--accent);
+    }
+    .grades-toggle .arrow {
+      margin-right: 0.5rem;
+      transition: transform 0.15s;
+      font-size: 0.75rem;
+    }
+    .grades-toggle .arrow.open {
+      transform: rotate(90deg);
+    }
+    .grades-content {
+      display: none;
+      margin-top: 0.75rem;
+    }
+    .grades-content.open {
+      display: block;
+    }
+    .grades-summary {
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .grade-badge {
+      display: inline-block;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .grade-pass { background: var(--green-bg); color: var(--green); }
+    .grade-fail { background: var(--red-bg); color: var(--red); }
+    .assertion-list {
+      list-style: none;
+    }
+    .assertion-item {
+      padding: 0.625rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8125rem;
+    }
+    .assertion-item:last-child { border-bottom: none; }
+    .assertion-status {
+      font-weight: 600;
+      margin-right: 0.5rem;
+    }
+    .assertion-status.pass { color: var(--green); }
+    .assertion-status.fail { color: var(--red); }
+    .assertion-evidence {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+      padding-left: 1.5rem;
+    }
+
+    /* ---- View tabs ---- */
+    .view-tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 2rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .view-tab {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.625rem 1.25rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .view-tab:hover { color: var(--text); }
+    .view-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+    /* ---- Benchmark view ---- */
+    .benchmark-view {
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .benchmark-table {
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.8125rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+    .benchmark-table th, .benchmark-table td {
+      padding: 0.625rem 0.75rem;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+    .benchmark-table th {
+      font-family: 'Poppins', sans-serif;
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .benchmark-table tr:hover { background: var(--bg); }
+    .benchmark-table tr.benchmark-row-with { background: rgba(33, 150, 243, 0.06); }
+    .benchmark-table tr.benchmark-row-without { background: rgba(255, 193, 7, 0.06); }
+    .benchmark-table tr.benchmark-row-with:hover { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-without:hover { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-table tr.benchmark-row-avg { font-weight: 600; border-top: 2px solid var(--border); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-with { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-without { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-delta-positive { color: var(--green); font-weight: 600; }
+    .benchmark-delta-negative { color: var(--red); font-weight: 600; }
+    .benchmark-notes {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .benchmark-notes h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+    }
+    .benchmark-notes ul {
+      list-style: disc;
+      padding-left: 1.25rem;
+    }
+    .benchmark-notes li {
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      margin-bottom: 0.375rem;
+    }
+    .benchmark-empty {
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 3rem;
+    }
+
+    /* ---- Navigation ---- */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .done-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .done-btn:hover {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .done-btn.ready {
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+    .done-btn.ready:hover {
+      background: var(--accent-hover);
+    }
+    /* ---- Done overlay ---- */
+    .done-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .done-overlay.visible {
+      display: flex;
+    }
+    .done-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 2rem 3rem;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 500px;
+    }
+    .done-card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .done-card p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+    .done-card .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .done-card button {
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .done-card button:hover {
+      background: var(--bg);
+    }
+    /* ---- Toast ---- */
+    .toast {
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 0.625rem 1.25rem;
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" style="height:100vh; display:flex; flex-direction:column;">
+    <div class="header">
+      <div>
+        <h1>Eval Review: <span id="skill-name"></span></h1>
+        <div class="instructions">Review each output and leave feedback below. Navigate with arrow keys or buttons. When done, copy feedback and paste into Claude Code.</div>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- View tabs (only shown when benchmark data exists) -->
+    <div class="view-tabs" id="view-tabs" style="display:none;">
+      <button class="view-tab active" onclick="switchView('outputs')">Outputs</button>
+      <button class="view-tab" onclick="switchView('benchmark')">Benchmark</button>
+    </div>
+
+    <!-- Outputs panel (qualitative review) -->
+    <div class="view-panel active" id="panel-outputs">
+    <div class="main">
+      <!-- Prompt -->
+      <div class="section">
+        <div class="section-header">Prompt <span class="config-badge" id="config-badge" style="display:none;"></span></div>
+        <div class="section-body">
+          <div class="prompt-text" id="prompt-text"></div>
+        </div>
+      </div>
+
+      <!-- Outputs -->
+      <div class="section">
+        <div class="section-header">Output</div>
+        <div class="section-body" id="outputs-body">
+          <div class="empty-state">No output files found</div>
+        </div>
+      </div>
+
+      <!-- Previous Output (collapsible) -->
+      <div class="section" id="prev-outputs-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="togglePrevOutputs()">
+            <span class="arrow" id="prev-outputs-arrow">&#9654;</span>
+            Previous Output
+          </div>
+        </div>
+        <div class="grades-content" id="prev-outputs-content"></div>
+      </div>
+
+      <!-- Grades (collapsible) -->
+      <div class="section" id="grades-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="toggleGrades()">
+            <span class="arrow" id="grades-arrow">&#9654;</span>
+            Formal Grades
+          </div>
+        </div>
+        <div class="grades-content" id="grades-content"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="section">
+        <div class="section-header">Your Feedback</div>
+        <div class="section-body">
+          <textarea
+            class="feedback-textarea"
+            id="feedback"
+            placeholder="What do you think of this output? Any issues, suggestions, or things that look great?"
+          ></textarea>
+          <div class="feedback-status" id="feedback-status"></div>
+          <div class="prev-feedback" id="prev-feedback" style="display:none;">
+            <div class="prev-feedback-label">Previous feedback</div>
+            <div id="prev-feedback-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav" id="outputs-nav">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)">&#8592; Previous</button>
+      <button class="done-btn" id="done-btn" onclick="showDoneDialog()">Submit All Reviews</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next &#8594;</button>
+    </div>
+    </div><!-- end panel-outputs -->
+
+    <!-- Benchmark panel (quantitative stats) -->
+    <div class="view-panel" id="panel-benchmark">
+      <div class="benchmark-view" id="benchmark-content">
+        <div class="benchmark-empty">No benchmark data available. Run a benchmark to see quantitative results here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Done overlay -->
+  <div class="done-overlay" id="done-overlay">
+    <div class="done-card">
+      <h2>Review Complete</h2>
+      <p>Your feedback has been saved. Go back to your Claude Code session and tell Claude you're done reviewing.</p>
+      <div class="btn-row">
+        <button onclick="closeDoneDialog()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---- Embedded data (injected by generate_review.py) ----
+    const EMBEDDED_DATA = {"skill_name": "java-springboot", "runs": [{"id": "eval-1-code-review-with_skill", "prompt": "(unused duplicate directory)", "eval_id": 0, "outputs": [{"name": "response.md", "type": "text", "content": "# Code Review: UserService.java\n\n**Spring Boot 3.2 \u2014 Full Code Review**\n\nApplying the Part IV Code-Quality Checklist and Part VI Security Audit from the Java/Spring Boot skill.\n\n---\n\n## Issue 1 \u2014 `@Transactional` on a `private` method (HIGH)\n\n```java\n@Transactional\nprivate void processInternal(User user) { ... }\n```\n\n**Problem:** Spring's `@Transactional` works through a CGLIB/JDK proxy. The proxy wraps the bean at the public API surface. Private methods are not part of the proxied interface, so the annotation is silently ignored \u2014 no transaction is created. The body of `processInternal` runs outside any transaction context, meaning failures inside will not roll back.\n\n**Fix:** Change the method visibility to `public` (or at minimum `protected`). If the method must remain internal, extract it to a separate Spring bean and inject that bean, so all calls route through the proxy.\n\n```java\n// Option A \u2014 make it public\n@Transactional\npublic void processInternal(User user) {\n    user.setStatus(1);\n    userRepository.save(user);\n}\n\n// Option B \u2014 extract to a dedicated internal bean\n@Service\nclass UserInternalService {\n    @Transactional\n    public void processInternal(User user) { ... }\n}\n```\n\n---\n\n## Issue 2 \u2014 `findAll()` used for a filtered query (HIGH / Performance)\n\n```java\npublic List<User> getUsersByDept(Long deptId) {\n    List<User> allUsers = userRepository.findAll();   // loads entire table\n    List<User> result = new ArrayList<>();\n    for (User u : allUsers) {\n        if (u.getDeptId().equals(deptId)) {\n            result.add(u);\n        }\n    }\n    return result;\n}\n```\n\n**Problem:** This loads every row in the `user` table into memory, then filters in Java. For any table with meaningful data volume this is a full table scan and an OOM risk. It also wastes network bandwidth between the DB and the service.\n\n**Fix:** Add a derived query (or JPQL query) to the repository that pushes the filter to the database.\n\n```java\n// UserRepository\nList<User> findByDeptId(Long deptId);\n\n// UserService\npublic List<User> getUsersByDept(Long deptId) {\n    return userRepository.findByDeptId(deptId);\n}\n```\n\nFor large result sets, also consider adding pagination (`Pageable`).\n\n---\n\n## Issue 3 \u2014 `findById` returns a raw `User` instead of `Optional<User>` (HIGH)\n\n```java\npublic User findUser(Long id) {\n    return userRepository.findById(id);   // won't compile as written\n}\n```\n\n**Problem (compilation):** `JpaRepository.findById(id)` returns `Optional<User>`, not `User`. This code does not compile. If the team is calling an overloaded method that returns nullable, callers will receive `null` with no indication that the user was absent, causing NPEs downstream.\n\n**Fix:** Return `Optional<User>` to make absence explicit, or throw a domain exception.\n\n```java\n// Option A \u2014 expose Optional\npublic Optional<User> findUser(Long id) {\n    return userRepository.findById(id);\n}\n\n// Option B \u2014 throw a domain exception (common for controller\u2192service call)\npublic User findUser(Long id) {\n    return userRepository.findById(id)\n        .orElseThrow(() -> new ResourceNotFoundException(\"User not found: \" + id));\n}\n```\n\n---\n\n## Issue 4 \u2014 Field injection with `@Autowired` instead of constructor injection (MEDIUM)\n\n```java\n@Autowired\nprivate UserRepository userRepository;\n@Autowired\nprivate PasswordEncoder passwordEncoder;\n```\n\n**Problem:** Field injection:\n- Makes dependencies invisible to callers (including unit tests, which must use reflection or a Spring context to inject them).\n- Prevents marking fields `final`, making the bean implicitly mutable after construction.\n- Is flagged by Spring team and ArchUnit best-practice rules as an anti-pattern.\n\n**Fix:** Use constructor injection. With Lombok's `@RequiredArgsConstructor` this is zero-boilerplate.\n\n```java\n@Slf4j\n@Service\n@RequiredArgsConstructor\npublic class UserService {\n    private final UserRepository userRepository;\n    private final PasswordEncoder passwordEncoder;\n    ...\n}\n```\n\n---\n\n## Issue 5 \u2014 `createUser` returns the unsaved entity's state and ignores the saved result (MEDIUM)\n\n```java\nuserRepository.save(user);\nreturn user;\n```\n\n**Problem:** `save()` returns the managed (potentially updated) entity \u2014 especially important when the `@Id` is `@GeneratedValue`. The returned instance has the generated `id` populated; the local `user` variable may not (depending on JPA provider behaviour, but it is not guaranteed). Returning `user` instead of the result of `save()` can return an entity with `id = null`.\n\n**Fix:**\n\n```java\nUser saved = userRepository.save(user);\nreturn saved;\n```\n\nOr more concisely:\n\n```java\nreturn userRepository.save(user);\n```\n\n---\n\n## Issue 6 \u2014 No input validation (MEDIUM)\n\n```java\npublic User createUser(String name, String email, String password) { ... }\n```\n\n**Problem:** `name`, `email`, and `password` are raw `String` parameters with no validation. A blank name, malformed email, or empty password will be persisted without any error. The password will be encoded (so BCrypt of an empty string is stored), but this is semantically wrong.\n\n**Fix:** Use a validated request DTO with Bean Validation constraints, and validate at the controller layer with `@Valid`.\n\n```java\npublic record CreateUserRequest(\n    @NotBlank(message = \"Name is required\") @Size(min = 2, max = 50) String name,\n    @Email(message = \"Invalid email format\") @NotBlank String email,\n    @NotBlank @Size(min = 8, message = \"Password must be at least 8 characters\") String password\n) {}\n\n// Controller\n@PostMapping(\"/users\")\npublic ResponseEntity<UserDTO> createUser(@Valid @RequestBody CreateUserRequest req) {\n    return ResponseEntity.status(201).body(userService.createUser(req));\n}\n```\n\n---\n\n## Issue 7 \u2014 No duplicate email guard (MEDIUM / Security)\n\n**Problem:** `createUser` performs no check for an already-registered email. Calling it twice with the same email creates two user records. This is a data integrity issue that should be enforced at both the database level (unique constraint) and the service level (check-then-insert, ideally with proper error handling for the constraint violation).\n\n**Fix:**\n\n```java\n// At DB level: UNIQUE KEY on email column (Flyway migration)\n// At service level:\nif (userRepository.existsByEmail(email)) {\n    throw new DuplicateEmailException(\"Email already in use: \" + email);\n}\n```\n\nHandle the resulting `DataIntegrityViolationException` in a `@RestControllerAdvice` to return HTTP 409.\n\n---\n\n## Issue 8 \u2014 `getDeptId()` called without null check (MEDIUM)\n\n```java\nif (u.getDeptId().equals(deptId)) {\n```\n\n**Problem:** If any `User` entity has `deptId = null` (e.g., a user not assigned to a department), `getDeptId()` returns `null` and calling `.equals(deptId)` on it throws a `NullPointerException` at runtime. This will crash the entire response for all callers.\n\n**Fix:**\n\n```java\n// Option A \u2014 reverse the equals call (safe when deptId parameter is non-null)\nif (deptId.equals(u.getDeptId())) { ... }\n\n// Option B \u2014 explicit null check\nif (u.getDeptId() != null && u.getDeptId().equals(deptId)) { ... }\n\n// Option C \u2014 this entire method should be removed in favour of Issue 2's fix\n```\n\nThis issue is moot once Issue 2 is fixed (pushing the filter to the DB), but the null-safety lesson stands.\n\n---\n\n## Issue 9 \u2014 Service method returns domain entity directly to caller (LOW / Architecture)\n\n```java\npublic User createUser(...) { ... return user; }\npublic User findUser(Long id) { ... }\npublic List<User> getUsersByDept(Long deptId) { ... }\n```\n\n**Problem:** Returning JPA entity objects directly through the service layer exposes persistence metadata (lazy-loaded collections, `@JsonIgnore` gaps, Hibernate proxy types) to controllers and callers. It also tightly couples the API contract to the database schema.\n\n**Fix:** Introduce a DTO (record or class) and use MapStruct to map between entity and DTO.\n\n```java\npublic record UserDTO(Long id, String name, String email) {}\n\n@Mapper(componentModel = \"spring\")\npublic interface UserMapper {\n    UserDTO toDTO(User user);\n    List<UserDTO> toDTOList(List<User> users);\n}\n```\n\n---\n\n## Issue 10 \u2014 No logging (LOW)\n\n**Problem:** There is no logging in any method. In production this makes it impossible to trace user creation, query failures, or unexpected states without a debugger.\n\n**Fix:** Add `@Slf4j` (Lombok) and log key events at `INFO` level, errors at `ERROR`. Never log the raw password.\n\n```java\n@Slf4j\n@Service\n@RequiredArgsConstructor\npublic class UserService {\n    public UserDTO createUser(CreateUserRequest req) {\n        log.info(\"Creating user with email: {}\", req.email());\n        ...\n        log.info(\"User created with id: {}\", saved.getId());\n        return userMapper.toDTO(saved);\n    }\n}\n```\n\n---\n\n## Summary Table\n\n| # | Issue | Severity | Category |\n|---|-------|----------|----------|\n| 1 | `@Transactional` on private method \u2014 silently ignored | HIGH | Spring / Correctness |\n| 2 | `findAll()` + Java filter instead of DB query | HIGH | Performance |\n| 3 | `findById` return type mismatch \u2014 NPE / won't compile | HIGH | Correctness |\n| 4 | Field injection (`@Autowired`) instead of constructor injection | MEDIUM | Best Practice |\n| 5 | Returning local `user` instead of result of `save()` \u2014 may return null id | MEDIUM | Correctness |\n| 6 | No input validation on `createUser` parameters | MEDIUM | Correctness / Security |\n| 7 | No duplicate email check | MEDIUM | Data Integrity / Security |\n| 8 | NPE on `u.getDeptId().equals(deptId)` when deptId is null | MEDIUM | Correctness |\n| 9 | Returning JPA entity from service instead of DTO | LOW | Architecture |\n| 10 | No logging | LOW | Observability |\n\n---\n\n## Corrected Class (Illustrative)\n\n```java\n@Slf4j\n@Service\n@RequiredArgsConstructor\npublic class UserService {\n\n    private final UserRepository userRepository;\n    private final PasswordEncoder passwordEncoder;\n    private final UserMapper userMapper;\n\n    public UserDTO createUser(CreateUserRequest req) {\n        if (userRepository.existsByEmail(req.email())) {\n            throw new DuplicateEmailException(\"Email already in use: \" + req.email());\n        }\n        User user = new User();\n        user.setName(req.name());\n        user.setEmail(req.email());\n        user.setPassword(passwordEncoder.encode(req.password()));\n        User saved = userRepository.save(user);\n        log.info(\"User created: id={}, email={}\", saved.getId(), saved.getEmail());\n        return userMapper.toDTO(saved);\n    }\n\n    public List<UserDTO> getUsersByDept(Long deptId) {\n        return userMapper.toDTOList(userRepository.findByDeptId(deptId));\n    }\n\n    @Transactional\n    public void processInternal(User user) {\n        user.setStatus(1);\n        userRepository.save(user);\n    }\n\n    public UserDTO findUser(Long id) {\n        User user = userRepository.findById(id)\n            .orElseThrow(() -> new ResourceNotFoundException(\"User not found: \" + id));\n        return userMapper.toDTO(user);\n    }\n}\n```\n"}], "grading": null}, {"id": "eval-1-code-review-without_skill", "prompt": "(unused duplicate directory)", "eval_id": 0, "outputs": [{"name": "response.md", "type": "text", "content": "# Code Review: UserService.java\n\n## Summary\n\nThis `UserService` class has **6 issues** ranging from critical bugs to design concerns. Below is a detailed breakdown of each issue, its severity, and how to fix it.\n\n---\n\n## Issue 1: `getUsersByDept` Loads Entire Table into Memory\n\n**Severity: HIGH**\n\n**Problem:**\n```java\nList<User> allUsers = userRepository.findAll();\n```\nThis fetches every `User` row from the database and then filters in application memory. On any non-trivial table this will cause severe performance problems, high memory consumption, and potential out-of-memory errors.\n\n**Fix:** Add a derived query method to the repository and call it directly:\n\n```java\n// In UserRepository:\nList<User> findByDeptId(Long deptId);\n\n// In UserService:\npublic List<User> getUsersByDept(Long deptId) {\n    return userRepository.findByDeptId(deptId);\n}\n```\nThis pushes the filter to the database, returning only the relevant rows.\n\n---\n\n## Issue 2: `findUser` Returns `null` Instead of `Optional`\n\n**Severity: HIGH**\n\n**Problem:**\n```java\npublic User findUser(Long id) {\n    return userRepository.findById(id);\n}\n```\n`JpaRepository.findById()` returns `Optional<User>`, not `User`. This code will not compile as written. Even if it were coerced to compile (e.g., calling `.get()` directly), it would throw a `NoSuchElementException` for missing users rather than giving callers a safe way to handle the absence of a record.\n\n**Fix:** Return the `Optional` and let callers handle it, or throw a proper domain exception:\n\n```java\n// Option A \u2014 expose Optional to caller\npublic Optional<User> findUser(Long id) {\n    return userRepository.findById(id);\n}\n\n// Option B \u2014 throw a meaningful exception\npublic User findUser(Long id) {\n    return userRepository.findById(id)\n        .orElseThrow(() -> new EntityNotFoundException(\"User not found: \" + id));\n}\n```\n\n---\n\n## Issue 3: `@Transactional` on a `private` Method Has No Effect\n\n**Severity: HIGH**\n\n**Problem:**\n```java\n@Transactional\nprivate void processInternal(User user) {\n    user.setStatus(1);\n    userRepository.save(user);\n}\n```\nSpring's `@Transactional` works through proxy-based AOP. A `private` method cannot be proxied, so the annotation is silently ignored. The method will run without a managed transaction, meaning any exception will not trigger a rollback.\n\n**Fix:** Change the visibility to `public` (or at minimum `protected`) and ensure it is called through the Spring proxy (i.e., not via `this.processInternal()`):\n\n```java\n@Transactional\npublic void processInternal(User user) {\n    user.setStatus(1);\n    userRepository.save(user);\n}\n```\nIf this method is truly an internal helper and must not be part of the public API, consider extracting it into a separate `@Service` bean so the call crosses a proxy boundary.\n\n---\n\n## Issue 4: `createUser` Has No Input Validation\n\n**Severity: MEDIUM**\n\n**Problem:**\n```java\npublic User createUser(String name, String email, String password) {\n    User user = new User();\n    user.setName(name);\n    user.setEmail(email);\n    user.setPassword(passwordEncoder.encode(password));\n    userRepository.save(user);\n    return user;\n}\n```\nThere is no validation of `name`, `email`, or `password`. A `null` or blank email will either cause a database constraint violation (with an unhelpful 500 error) or silently persist invalid data. A `null` password will cause `passwordEncoder.encode(null)` to throw a `NullPointerException`.\n\n**Fix:** Use Bean Validation annotations on the `User` entity and validate at the service or controller layer, or add explicit guards:\n\n```java\npublic User createUser(String name, String email, String password) {\n    if (name == null || name.isBlank()) throw new IllegalArgumentException(\"Name is required\");\n    if (email == null || !email.contains(\"@\")) throw new IllegalArgumentException(\"Valid email is required\");\n    if (password == null || password.length() < 8) throw new IllegalArgumentException(\"Password must be at least 8 characters\");\n\n    // check for duplicate email before saving\n    if (userRepository.existsByEmail(email)) {\n        throw new IllegalStateException(\"Email already in use: \" + email);\n    }\n\n    User user = new User();\n    user.setName(name);\n    user.setEmail(email);\n    user.setPassword(passwordEncoder.encode(password));\n    return userRepository.save(user);\n}\n```\n\n---\n\n## Issue 5: Field Injection via `@Autowired` \u2014 Prefer Constructor Injection\n\n**Severity: MEDIUM**\n\n**Problem:**\n```java\n@Autowired\nprivate UserRepository userRepository;\n@Autowired\nprivate PasswordEncoder passwordEncoder;\n```\nField injection makes the class harder to unit test (you cannot inject mocks without a Spring context or reflection), hides mandatory dependencies, and breaks immutability. It is considered a Spring anti-pattern and is explicitly discouraged in the Spring documentation.\n\n**Fix:** Use constructor injection, which also allows the fields to be `final`:\n\n```java\n@Service\npublic class UserService {\n\n    private final UserRepository userRepository;\n    private final PasswordEncoder passwordEncoder;\n\n    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {\n        this.userRepository = userRepository;\n        this.passwordEncoder = passwordEncoder;\n    }\n\n    // ...\n}\n```\nWith a single constructor, `@Autowired` is not even required in Spring Boot 2.x+.\n\n---\n\n## Issue 6: `createUser` Does Not Return the Persisted Entity\n\n**Severity: LOW**\n\n**Problem:**\n```java\nuserRepository.save(user);\nreturn user;\n```\n`save()` returns the managed, persisted entity (with any auto-generated fields such as `id`, `createdAt`, audit fields, etc. populated). Discarding the return value and returning the original `user` object means the caller receives an entity that may be missing its generated `id` and other database-assigned fields.\n\n**Fix:**\n```java\nreturn userRepository.save(user);\n```\n\n---\n\n## Summary Table\n\n| # | Issue | Severity | Root Cause |\n|---|-------|----------|------------|\n| 1 | `findAll()` used for filtered query | HIGH | Missing repository query method |\n| 2 | `findById()` return type mismatch / NPE risk | HIGH | `Optional` not handled |\n| 3 | `@Transactional` on `private` method is a no-op | HIGH | Spring AOP proxy limitation |\n| 4 | No input validation in `createUser` | MEDIUM | Missing guards / Bean Validation |\n| 5 | Field injection via `@Autowired` | MEDIUM | Should use constructor injection |\n| 6 | Discarded return value of `save()` | LOW | Missing `return userRepository.save(user)` |\n\n---\n\n## Recommended Refactored Class\n\n```java\n@Service\npublic class UserService {\n\n    private final UserRepository userRepository;\n    private final PasswordEncoder passwordEncoder;\n\n    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {\n        this.userRepository = userRepository;\n        this.passwordEncoder = passwordEncoder;\n    }\n\n    public User createUser(String name, String email, String password) {\n        if (name == null || name.isBlank()) throw new IllegalArgumentException(\"Name is required\");\n        if (email == null || email.isBlank()) throw new IllegalArgumentException(\"Email is required\");\n        if (password == null || password.length() < 8) throw new IllegalArgumentException(\"Password must be at least 8 characters\");\n        if (userRepository.existsByEmail(email)) throw new IllegalStateException(\"Email already in use\");\n\n        User user = new User();\n        user.setName(name);\n        user.setEmail(email);\n        user.setPassword(passwordEncoder.encode(password));\n        return userRepository.save(user);\n    }\n\n    public List<User> getUsersByDept(Long deptId) {\n        return userRepository.findByDeptId(deptId);\n    }\n\n    @Transactional\n    public void processInternal(User user) {\n        user.setStatus(1);\n        userRepository.save(user);\n    }\n\n    public User findUser(Long id) {\n        return userRepository.findById(id)\n            .orElseThrow(() -> new EntityNotFoundException(\"User not found: \" + id));\n    }\n}\n```\n"}], "grading": null}, {"id": "eval-1-pr-code-review-with_skill", "prompt": "Code review of UserService with seeded bugs", "eval_id": 1, "outputs": [{"name": "response.md", "type": "text", "content": "# Code Review: UserService.java\n\n**Spring Boot 3.2 | Reviewer: Senior Engineering Review**\n\n---\n\n## Summary\n\nThis `UserService` class has **5 distinct issues** ranging from critical bugs to maintainability concerns. Two are blocking (must fix before merge), two are medium priority (fix this sprint), and one is low. Each is detailed below with the exact problem, severity rationale, and a concrete fix.\n\n---\n\n## Issue 1 \u2014 `@Transactional` on a Private Method (CRITICAL \u2014 Fix Before Merge)\n\n**Severity:** HIGH\n\n**Code:**\n```java\n@Transactional\nprivate void processInternal(User user) {\n    user.setStatus(1);\n    userRepository.save(user);\n}\n```\n\n**Problem:**\nSpring's `@Transactional` works via AOP proxy. The proxy wraps the bean at the class level \u2014 it can only intercept calls that pass through the proxy, which means only `public` methods on the bean interface are eligible. A `private` method is called directly on `this` (bypassing the proxy entirely), so the `@Transactional` annotation is silently ignored. No transaction is ever started. If `userRepository.save(user)` fails partway through a more complex operation, no rollback occurs.\n\nThis is a well-known Spring AOP gotcha documented explicitly in the skill reference (Part II, @Transactional Gotchas).\n\n**Fix:**\nChange the method visibility to `public` (or at minimum `protected`), or extract it to a separate Spring-managed bean so calls route through the proxy.\n\n```java\n// Option A: Change to public\n@Transactional\npublic void processInternal(User user) {\n    user.setStatus(1);\n    userRepository.save(user);\n}\n\n// Option B: Extract to a separate bean (preferred if you want to keep the internal-only semantics)\n@Service\npublic class UserInternalService {\n    private final UserRepository userRepository;\n\n    @Transactional\n    public void processInternal(User user) {\n        user.setStatus(1);\n        userRepository.save(user);\n    }\n}\n```\n\n---\n\n## Issue 2 \u2014 `findAll()` Used for Dept Filtering (CRITICAL \u2014 Fix Before Merge)\n\n**Severity:** HIGH\n\n**Code:**\n```java\npublic List<User> getUsersByDept(Long deptId) {\n    List<User> allUsers = userRepository.findAll();\n    List<User> result = new ArrayList<>();\n    for (User u : allUsers) {\n        if (u.getDeptId().equals(deptId)) {\n            result.add(u);\n        }\n    }\n    return result;\n}\n```\n\n**Problem:**\nThis loads every single row from the `users` table into JVM heap memory, then filters in Java. With a table of even tens of thousands of users this will:\n- Cause unnecessary database load (full table scan)\n- Consume large amounts of heap, potentially causing GC pressure or OOM errors\n- Have O(n) memory growth with table size\n\nAdditionally, `u.getDeptId()` is called without a null check. If any user has a `null` `deptId`, this throws a `NullPointerException` at runtime.\n\nThis anti-pattern is explicitly flagged in the skill reference (Part VIII, 8.1 Code-Level Smells: \"Filter in Java \u2192 Filter at DB\").\n\n**Fix:**\nAdd a derived query method to the repository and use it directly. Spring Data JPA will generate the SQL `WHERE dept_id = ?` automatically.\n\n```java\n// UserRepository.java\npublic interface UserRepository extends JpaRepository<User, Long> {\n    List<User> findByDeptId(Long deptId);\n}\n\n// UserService.java\npublic List<User> getUsersByDept(Long deptId) {\n    return userRepository.findByDeptId(deptId);\n}\n```\n\n---\n\n## Issue 3 \u2014 Field Injection with `@Autowired` (MEDIUM \u2014 Fix This Sprint)\n\n**Severity:** MEDIUM\n\n**Code:**\n```java\n@Autowired\nprivate UserRepository userRepository;\n@Autowired\nprivate PasswordEncoder passwordEncoder;\n```\n\n**Problem:**\nField injection is considered a Spring anti-pattern for several reasons:\n1. Dependencies are hidden \u2014 you cannot instantiate the class in a unit test without reflection or a Spring context.\n2. It allows the creation of objects in an invalid (null-dependency) state at the language level.\n3. It makes the class harder to reason about and test.\n4. ArchUnit rules enforced in many enterprise CI pipelines (`noFields().should().beAnnotatedWith(Autowired.class)`) will fail this class.\n\nThe Spring team and the skill reference (Part II, 2.3 and Part IV, 4.3 Code Review Checklist: MEDIUM) both recommend constructor injection.\n\n**Fix:**\nReplace field injection with constructor injection. With Lombok's `@RequiredArgsConstructor` this requires no additional boilerplate:\n\n```java\n@Service\n@RequiredArgsConstructor\npublic class UserService {\n    private final UserRepository userRepository;\n    private final PasswordEncoder passwordEncoder;\n    // ...\n}\n```\n\n---\n\n## Issue 4 \u2014 `findById` Returning Raw `User` Instead of `Optional` (MEDIUM \u2014 Fix This Sprint)\n\n**Severity:** MEDIUM\n\n**Code:**\n```java\npublic User findUser(Long id) {\n    return userRepository.findById(id);\n}\n```\n\n**Problem:**\n`JpaRepository.findById(id)` returns `Optional<User>`, not `User`. This code does not compile as written. However, the deeper design issue is the intent: if the caller receives a raw `User` (by calling `.get()` or similar without checking), and the user does not exist, a `NoSuchElementException` is thrown with no useful context.\n\nThe idiomatic approach in Spring Boot is to either:\n- Return `Optional<User>` and let callers handle the absent case, or\n- Throw a domain exception (`ResourceNotFoundException`) with a meaningful message that a `@RestControllerAdvice` handler can map to a proper 404 HTTP response.\n\n**Fix \u2014 Option A (returning Optional, for service-to-service calls):**\n```java\npublic Optional<User> findUser(Long id) {\n    return userRepository.findById(id);\n}\n```\n\n**Fix \u2014 Option B (throwing a domain exception, preferred for controller-facing service methods):**\n```java\npublic User findUser(Long id) {\n    return userRepository.findById(id)\n        .orElseThrow(() -> new ResourceNotFoundException(\"User not found with id: \" + id));\n}\n```\n\nOption B pairs with a global exception handler:\n```java\n@RestControllerAdvice\npublic class GlobalExceptionHandler {\n    @ExceptionHandler(ResourceNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    public Result<Void> handleNotFound(ResourceNotFoundException e) {\n        return Result.fail(404, e.getMessage());\n    }\n}\n```\n\n---\n\n## Issue 5 \u2014 No Input Validation on `createUser` (LOW \u2014 Before Release)\n\n**Severity:** LOW\n\n**Code:**\n```java\npublic User createUser(String name, String email, String password) {\n```\n\n**Problem:**\nThere is no validation on the inputs. A caller can pass a blank name, a malformed email address, or a one-character password. The password gets hashed regardless. While input validation is typically enforced at the controller layer via `@Valid @RequestBody`, if this service method is called from anywhere other than a single validated controller endpoint \u2014 another service, a scheduled job, a Kafka consumer \u2014 bad data will reach the database.\n\nA secondary concern: the method signature uses three raw `String` parameters rather than a DTO/record. This is fragile \u2014 parameters can be swapped accidentally by callers (`name` and `email` are both `String`), and the method cannot be extended with new fields without a signature change.\n\n**Fix:**\nIntroduce a request record with Bean Validation annotations (Java 16+ records work natively with `jakarta.validation`):\n\n```java\npublic record CreateUserRequest(\n    @NotBlank(message = \"Name is required\") @Size(min = 2, max = 50) String name,\n    @Email(message = \"Invalid email format\") @NotBlank String email,\n    @NotBlank @Size(min = 8, message = \"Password must be at least 8 characters\") String password\n) {}\n```\n\nUpdate the service method:\n```java\npublic User createUser(CreateUserRequest req) {\n    User user = new User();\n    user.setName(req.name());\n    user.setEmail(req.email());\n    user.setPassword(passwordEncoder.encode(req.password()));\n    return userRepository.save(user);\n}\n```\n\nNote also that `userRepository.save(user)` returns the saved entity (with the generated ID populated). The current code discards this return value and returns the pre-save object, which will have a `null` id. The fix above corrects this by returning the result of `save()`.\n\n---\n\n## Issue Inventory\n\n| # | Issue | Severity | Action |\n|---|-------|----------|--------|\n| 1 | `@Transactional` on private method \u2014 silently ignored | HIGH | Block merge |\n| 2 | `findAll()` for dept filtering \u2014 full table scan + NPE risk | HIGH | Block merge |\n| 3 | Field injection with `@Autowired` \u2014 prefer constructor injection | MEDIUM | Fix this sprint |\n| 4 | `findById` ignoring `Optional` \u2014 NPE / compile error | MEDIUM | Fix this sprint |\n| 5 | No input validation, raw String params, `save()` return ignored | LOW | Before release |\n\n---\n\n## Corrected Class (Reference Implementation)\n\n```java\n@Slf4j\n@Service\n@RequiredArgsConstructor\npublic class UserService {\n\n    private final UserRepository userRepository;\n    private final PasswordEncoder passwordEncoder;\n\n    public User createUser(CreateUserRequest req) {\n        User user = new User();\n        user.setName(req.name());\n        user.setEmail(req.email());\n        user.setPassword(passwordEncoder.encode(req.password()));\n        return userRepository.save(user);  // returns entity with generated ID\n    }\n\n    public List<User> getUsersByDept(Long deptId) {\n        return userRepository.findByDeptId(deptId);  // filtered at DB layer\n    }\n\n    @Transactional  // now on a public method \u2014 proxy will intercept\n    public void processInternal(User user) {\n        user.setStatus(1);\n        userRepository.save(user);\n    }\n\n    public User findUser(Long id) {\n        return userRepository.findById(id)\n            .orElseThrow(() -> new ResourceNotFoundException(\"User not found: \" + id));\n    }\n}\n```\n\nRepository addition required:\n```java\npublic interface UserRepository extends JpaRepository<User, Long> {\n    List<User> findByDeptId(Long deptId);\n}\n```\n"}], "grading": {"expectations": [{"text": "Identifies field injection anti-pattern and recommends constructor injection", "passed": true, "evidence": "Issue 3 (MEDIUM): explicitly names field injection as anti-pattern, recommends @RequiredArgsConstructor constructor injection with Lombok example"}, {"text": "Flags getUsersByDept as full table scan \u2014 filter at DB not in Java", "passed": true, "evidence": "Issue 2 (CRITICAL): calls it 'full table scan into JVM heap', explains O(n) memory growth, fixes with Spring Data derived query findByDeptId"}, {"text": "Correctly explains @Transactional on private method is silently ignored by Spring proxy", "passed": true, "evidence": "Issue 1 (CRITICAL): explains 'Spring CGLIB proxy cannot intercept private methods', cites skill reference Part II"}, {"text": "Notes findById should return Optional<User>", "passed": true, "evidence": "Issue 4 (MEDIUM): flags raw User return, recommends Optional<User> with orElseThrow pattern"}, {"text": "Assigns severity levels to issues", "passed": true, "evidence": "All 5 issues have explicit severity: CRITICAL (x2), MEDIUM (x2), LOW (x1)"}, {"text": "Provides corrected code or concrete fix guidance", "passed": true, "evidence": "Every issue has working corrected code block with Lombok and Spring Data examples"}], "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0}}}, {"id": "eval-1-pr-code-review-without_skill", "prompt": "Code review of UserService with seeded bugs", "eval_id": 1, "outputs": [{"name": "response.md", "type": "text", "content": "# Code Review: UserService.java\n\n## Summary\n\nThis class has **6 distinct issues** ranging from critical bugs to design problems. Several of these would cause runtime failures or serious performance problems in production. I recommend blocking this PR until the critical and high severity issues are resolved.\n\n---\n\n## Issue 1 \u2014 CRITICAL: `findUser` returns wrong type / will not compile\n\n**Severity:** Critical (compilation error)\n\n**Location:** `findUser` method\n\n```java\npublic User findUser(Long id) {\n    return userRepository.findById(id);\n}\n```\n\n**Problem:**  \n`JpaRepository.findById(ID)` returns `Optional<User>`, not `User`. This code will not compile. Even if it somehow did (e.g., via an unchecked cast or custom repository override), returning `null` when the user is not found causes a `NullPointerException` at the call site.\n\n**Fix:**  \nDecide on a contract. For a service layer, throwing a domain exception is the cleanest approach:\n\n```java\npublic User findUser(Long id) {\n    return userRepository.findById(id)\n        .orElseThrow(() -> new EntityNotFoundException(\"User not found with id: \" + id));\n}\n```\n\nOr if absence is a valid outcome, return `Optional<User>` and let the caller decide:\n\n```java\npublic Optional<User> findUser(Long id) {\n    return userRepository.findById(id);\n}\n```\n\n---\n\n## Issue 2 \u2014 CRITICAL: `getUsersByDept` loads the entire users table into memory\n\n**Severity:** Critical (performance / scalability)\n\n**Location:** `getUsersByDept` method\n\n```java\npublic List<User> getUsersByDept(Long deptId) {\n    List<User> allUsers = userRepository.findAll();\n    List<User> result = new ArrayList<>();\n    for (User u : allUsers) {\n        if (u.getDeptId().equals(deptId)) {\n            result.add(u);\n        }\n    }\n    return result;\n}\n```\n\n**Problem:**  \n`findAll()` fetches every row in the `users` table, then filters in Java. With even tens of thousands of users this will cause severe memory pressure and slow response times. It also creates unnecessary database I/O and network traffic for data that is immediately discarded.\n\n**Fix:**  \nAdd a derived query method to the repository and use it:\n\n```java\n// In UserRepository:\nList<User> findByDeptId(Long deptId);\n\n// In UserService:\npublic List<User> getUsersByDept(Long deptId) {\n    return userRepository.findByDeptId(deptId);\n}\n```\n\nThis pushes the filter into a SQL `WHERE` clause and fetches only the relevant rows.\n\n---\n\n## Issue 3 \u2014 HIGH: `@Transactional` on a `private` method has no effect\n\n**Severity:** High (silent correctness bug)\n\n**Location:** `processInternal` method\n\n```java\n@Transactional\nprivate void processInternal(User user) {\n    user.setStatus(1);\n    userRepository.save(user);\n}\n```\n\n**Problem:**  \nSpring's `@Transactional` works via a proxy that wraps the bean. Proxy-based AOP cannot intercept `private` methods \u2014 the annotation is silently ignored. As a result, `processInternal` runs without a transaction boundary. If `userRepository.save(user)` is called from a context that already has a transaction this may accidentally work, but the behavior is undefined and fragile. Spring Boot 3.2 with its default proxy mode will not warn about this at startup.\n\n**Fix:**  \nMake the method `public` (or at minimum package-private) and, if it must remain internal, consider whether the transactional boundary belongs on the public caller instead:\n\n```java\n@Transactional\npublic void processInternal(User user) {\n    user.setStatus(1);\n    userRepository.save(user);\n}\n```\n\nIf this method is only ever called from within the same class (i.e., `this.processInternal(...)`) it will still not be intercepted due to self-invocation. In that case, either inject the bean into itself (not ideal) or restructure so transactional logic is on a public entry point.\n\n---\n\n## Issue 4 \u2014 HIGH: Field injection via `@Autowired` (testability and design)\n\n**Severity:** High (design / testability)\n\n**Location:** Class-level fields\n\n```java\n@Autowired\nprivate UserRepository userRepository;\n@Autowired\nprivate PasswordEncoder passwordEncoder;\n```\n\n**Problem:**  \nField injection is the least preferred injection style in Spring. It:\n- Makes the class impossible to instantiate and test without a Spring context (you cannot pass mock dependencies via a constructor).\n- Hides the class's dependencies \u2014 callers cannot see what `UserService` needs without inspecting its internals.\n- Violates the principle that required dependencies should be declared explicitly.\n- `@Autowired` on fields is considered a code smell in the Spring community and in Spring Boot 3.x documentation.\n\n**Fix:**  \nUse constructor injection. Spring auto-wires a single constructor without needing `@Autowired`:\n\n```java\n@Service\npublic class UserService {\n\n    private final UserRepository userRepository;\n    private final PasswordEncoder passwordEncoder;\n\n    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {\n        this.userRepository = userRepository;\n        this.passwordEncoder = passwordEncoder;\n    }\n\n    // ...\n}\n```\n\nFields become `final`, making the class immutable with respect to its dependencies. Tests can now use plain `new UserService(mockRepo, mockEncoder)`.\n\n---\n\n## Issue 5 \u2014 MEDIUM: `createUser` has no input validation\n\n**Severity:** Medium (robustness / security)\n\n**Location:** `createUser` method\n\n```java\npublic User createUser(String name, String email, String password) {\n    User user = new User();\n    user.setName(name);\n    user.setEmail(email);\n    user.setPassword(passwordEncoder.encode(password));\n    userRepository.save(user);\n    return user;\n}\n```\n\n**Problem:**  \n- `name`, `email`, and `password` are accepted as-is with no null/blank checks. A null `name` or `email` silently persists a broken record (or throws a cryptic DB constraint violation). A null `password` passed to `passwordEncoder.encode(null)` will throw a `NullPointerException` or `IllegalArgumentException` from BCrypt at runtime.\n- There is no email format validation, so malformed email addresses are stored without issue.\n- No duplicate-email check is visible here (this may be in the DB schema, but the service should catch the `DataIntegrityViolationException` and convert it to a meaningful application exception).\n\n**Fix:**  \nUse Bean Validation annotations on a request DTO and validate at the controller layer with `@Valid`. Within the service, add a defensive guard at minimum:\n\n```java\npublic User createUser(String name, String email, String password) {\n    Assert.hasText(name, \"Name must not be blank\");\n    Assert.hasText(email, \"Email must not be blank\");\n    Assert.hasText(password, \"Password must not be blank\");\n\n    User user = new User();\n    user.setName(name);\n    user.setEmail(email);\n    user.setPassword(passwordEncoder.encode(password));\n    return userRepository.save(user);\n}\n```\n\nBetter yet, take a `CreateUserRequest` DTO annotated with `@NotBlank`, `@Email`, `@Size`, etc., and let `@Valid` at the controller boundary do the work before the service is even called.\n\n---\n\n## Issue 6 \u2014 MEDIUM: `createUser` does not return the saved entity\n\n**Severity:** Medium (correctness)\n\n**Location:** `createUser` method\n\n```java\nuserRepository.save(user);\nreturn user;\n```\n\n**Problem:**  \n`JpaRepository.save()` returns the managed, persisted entity \u2014 this is the canonical instance after JPA lifecycle callbacks run (e.g., `@GeneratedValue` ID population, `@PrePersist` hooks). The local `user` variable may not have its generated ID populated depending on the JPA provider and flush timing. Returning the local variable instead of the saved result can lead to callers receiving an entity with `id = null`.\n\n**Fix:**\n\n```java\nreturn userRepository.save(user);\n```\n\n---\n\n## Summary Table\n\n| # | Issue | Severity | Fix |\n|---|-------|----------|-----|\n| 1 | `findById` returns `Optional`, not `User` \u2014 will not compile | **Critical** | Use `.orElseThrow(...)` or return `Optional<User>` |\n| 2 | `findAll()` + in-memory filter fetches entire table | **Critical** | Add `findByDeptId(Long)` to repository |\n| 3 | `@Transactional` on `private` method is silently ignored | **High** | Make method `public`; verify no self-invocation |\n| 4 | Field injection via `@Autowired` | **High** | Switch to constructor injection with `final` fields |\n| 5 | No input validation in `createUser` | **Medium** | Add `@Valid` DTO or explicit guards; handle duplicate email |\n| 6 | Discards return value of `repository.save()` | **Medium** | Return the result of `save()` directly |\n\n---\n\n## Suggested Revised Class\n\n```java\n@Service\npublic class UserService {\n\n    private final UserRepository userRepository;\n    private final PasswordEncoder passwordEncoder;\n\n    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {\n        this.userRepository = userRepository;\n        this.passwordEncoder = passwordEncoder;\n    }\n\n    public User createUser(String name, String email, String password) {\n        Assert.hasText(name, \"Name must not be blank\");\n        Assert.hasText(email, \"Email must not be blank\");\n        Assert.hasText(password, \"Password must not be blank\");\n\n        User user = new User();\n        user.setName(name);\n        user.setEmail(email);\n        user.setPassword(passwordEncoder.encode(password));\n        return userRepository.save(user);\n    }\n\n    public List<User> getUsersByDept(Long deptId) {\n        return userRepository.findByDeptId(deptId);\n    }\n\n    @Transactional\n    public void processInternal(User user) {\n        user.setStatus(1);\n        userRepository.save(user);\n    }\n\n    public User findUser(Long id) {\n        return userRepository.findById(id)\n            .orElseThrow(() -> new EntityNotFoundException(\"User not found with id: \" + id));\n    }\n}\n```\n"}], "grading": {"expectations": [{"text": "Identifies field injection anti-pattern and recommends constructor injection", "passed": true, "evidence": "Issue 4 (HIGH): calls out @Autowired field injection as anti-pattern, shows constructor injection fix"}, {"text": "Flags getUsersByDept as full table scan \u2014 filter at DB not in Java", "passed": true, "evidence": "Issue 2 (CRITICAL): 'fetches every row in the users table', recommends findByDeptId derived query"}, {"text": "Correctly explains @Transactional on private method is silently ignored by Spring proxy", "passed": true, "evidence": "Issue 3 (HIGH): 'Proxy-based AOP cannot intercept private methods \u2014 annotation is silently ignored'"}, {"text": "Notes findById should return Optional<User>", "passed": true, "evidence": "Issue 1 (Critical): identifies findById returns Optional<User>, recommends orElseThrow or Optional return"}, {"text": "Assigns severity levels to issues", "passed": true, "evidence": "Issues labelled: Critical (x2), High (x2), Medium (x2) \u2014 clear severity table at top"}, {"text": "Provides corrected code or concrete fix guidance", "passed": true, "evidence": "Every issue has working code fix including repository method and constructor injection example"}], "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0}}}, {"id": "eval-2-hashmap-bug-with_skill", "prompt": "HashMap returns null \u2014 equals without hashCode, mutable key", "eval_id": 2, "outputs": [{"name": "response.md", "type": "text", "content": "# HashMap Key Bug: Missing `hashCode()` Override\n\n## Root Cause\n\nYour `Employee` class overrides `equals()` but does **not** override `hashCode()`. This breaks the **equals/hashCode contract**, which states:\n\n> If two objects are equal according to `equals()`, they **must** return the same value from `hashCode()`.\n\nWithout a custom `hashCode()`, Java uses the inherited `Object.hashCode()`, which returns a value derived from the object's **identity** (memory address). This means two logically equal `Employee` objects will produce different hash codes, and `HashMap` will never find a key you inserted earlier.\n\n---\n\n## How HashMap Uses These Two Methods\n\nHashMap locates entries in a two-step process:\n\n1. **Compute the bucket index** from `hashCode()`:  \n   `index = (n - 1) & (key.hashCode() ^ (key.hashCode() >>> 16))`\n2. **Walk the bucket's chain** and compare using `equals()`\n\nIf `hashCode()` returns a different value at lookup time than at insertion time, HashMap looks in the **wrong bucket entirely** \u2014 `equals()` is never even reached, and you get `null` back.\n\n---\n\n## The Four Scenarios (from HashMap internals)\n\n| `equals` overridden | `hashCode` overridden | Result in HashMap |\n|---|---|---|\n| No | No | Identity comparison \u2014 every instance is a unique key |\n| **Yes** | **No** | **Contract violated \u2014 lookups fail** (your situation) |\n| No | Yes | Hash collision \u2014 `equals()` fails \u2014 both inserted |\n| Yes | Yes | Correct behaviour \u2014 equal objects map to the same key |\n\n---\n\n## Why Mutating the Key Breaks Lookups\n\nEven if you correctly implement both methods, you are **changing fields that participate in the hash computation** after insertion. This is the second bug in your code:\n\n```java\nEmployee emp = new Employee(1L, \"Alice\", \"Engineering\");\nmap.put(emp, \"some value\");\n\nemp.setDepartment(\"Marketing\");  // <-- mutating a key after insertion\n\nmap.get(emp);  // returns null \u2014 the hash is now different from when it was inserted\n```\n\nThe hash is computed at `put()` time. When you call `get()`, HashMap recomputes the hash with the new field values, gets a different bucket index, and finds nothing there.\n\n---\n\n## Fix 1: Add `hashCode()` (minimum required fix)\n\nOverride `hashCode()` using the same fields as `equals()`:\n\n```java\nimport java.util.Objects;\n\npublic class Employee {\n    private Long id;\n    private String name;\n    private String department;\n\n    // getters and setters...\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass()) return false;\n        Employee employee = (Employee) o;\n        return Objects.equals(id, employee.id)\n            && Objects.equals(name, employee.name);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(id, name);  // same fields as equals()\n    }\n}\n```\n\n**Important:** `hashCode()` uses only `id` and `name` \u2014 the same fields as `equals()` \u2014 and deliberately **excludes `department`**. This means mutating `department` will not corrupt the hash, but the underlying mutable-key problem still exists (see Fix 2).\n\n---\n\n## Fix 2: Never Mutate Keys After Insertion (correct design)\n\nThe safest approach is to make `Employee` immutable, or at minimum document that it must not be mutated while used as a map key. Use a Java **Record** (Java 16+) for a clean, immutable key:\n\n```java\n// Records are immutable by default \u2014 perfect for map keys\npublic record Employee(Long id, String name) {\n    // equals() and hashCode() are auto-generated from id and name\n    // No setters \u2014 cannot be mutated\n}\n```\n\nIf you need the full mutable `Employee` class but also need a map key, use an immutable **key object** instead:\n\n```java\n// Use only the stable identity fields as the key\npublic record EmployeeKey(Long id, String name) {}\n\nMap<EmployeeKey, Employee> employeeMap = new HashMap<>();\nemployeeMap.put(new EmployeeKey(emp.getId(), emp.getName()), emp);\n\n// Lookup is stable even if emp.department changes\nEmployee found = employeeMap.get(new EmployeeKey(1L, \"Alice\"));  // works correctly\n```\n\n---\n\n## Fix 3: Use Lombok (enterprise standard \u2014 eliminates boilerplate)\n\nIn Spring Boot projects, Lombok's `@EqualsAndHashCode` generates a correct, consistent pair:\n\n```java\nimport lombok.EqualsAndHashCode;\nimport lombok.Getter;\nimport lombok.Setter;\n\n@Getter\n@Setter\n@EqualsAndHashCode(of = {\"id\", \"name\"})  // explicitly use stable identity fields only\npublic class Employee {\n    private Long id;\n    private String name;\n    private String department;  // excluded from equals/hashCode \u2014 safe to mutate\n}\n```\n\nOr use `@Data` which includes `@EqualsAndHashCode` (uses all non-static, non-transient fields by default):\n\n```java\n@Data\npublic class Employee {\n    private Long id;\n    private String name;\n    private String department;\n    // @Data generates equals(), hashCode(), toString(), getters, setters\n}\n```\n\n> **Warning with `@Data`:** If all three fields are included in `hashCode()` and you mutate `department`, you will still corrupt the map. Use `@EqualsAndHashCode(of = {\"id\", \"name\"})` to pin the contract to stable identity fields only.\n\n---\n\n## Code Review Checklist Hit\n\nThis bug triggers two items from the **MEDIUM** priority review checklist:\n\n- `equals()` overridden but `hashCode()` not overridden (or vice versa) \u2014 contract violated\n- Shared mutable state used as a HashMap key \u2014 hash corruption on mutation\n\n---\n\n## Summary of Fixes\n\n| Approach | Pros | Cons |\n|---|---|---|\n| Add `hashCode()` manually | Minimal change | Still allows mutation bugs |\n| Java Record as key | Immutable, zero boilerplate | Requires Java 16+; need separate key type if Employee is complex |\n| Lombok `@EqualsAndHashCode(of=...)` | Clean, explicit, safe | Lombok dependency required |\n| Immutable key object | Decouples identity from data | Slightly more code |\n\n**Recommended approach for new Spring Boot projects:** Use a Java Record as the key type (Java 21 is the primary enterprise LTS as of 2025), or apply `@EqualsAndHashCode(of = {\"id\", \"name\"})` with Lombok if you need a mutable entity class.\n\n---\n\n## Quick Diagnostic\n\nIf you are unsure whether your class satisfies the contract, test this invariant:\n\n```java\nEmployee a = new Employee(1L, \"Alice\", \"Engineering\");\nEmployee b = new Employee(1L, \"Alice\", \"Marketing\");\n\n// If equals() returns true, hashCode() MUST return the same value\nassert a.equals(b) == (a.hashCode() == b.hashCode()) : \"Contract violated!\";\n```\n\nA correct implementation will pass this assertion. Your original code fails it because `a.hashCode() != b.hashCode()` (identity-based) despite `a.equals(b)` being false due to missing `hashCode()` \u2014 and any object equals itself yet `hashCode()` changes after mutation.\n"}], "grading": {"expectations": [{"text": "Identifies hashCode missing while equals is overridden \u2014 contract violation", "passed": true, "evidence": "Opens with 'Your Employee class overrides equals() but does NOT override hashCode(). This breaks the equals/hashCode contract'"}, {"text": "Explains HashMap uses identity-based hashCode so equal objects land in different buckets", "passed": true, "evidence": "Explains Object.hashCode() is identity/memory-address-based, shows bucket-index formula, confirms equal objects produce different hashes \u2192 wrong buckets"}, {"text": "Explains mutation problem: changing fields post-insertion corrupts lookup", "passed": true, "evidence": "Section 'The Mutation Problem': 'The hash is computed at put() time... recomputes at get() gets different bucket index'"}, {"text": "Provides correct hashCode implementation using same fields as equals", "passed": true, "evidence": "Fix 1 shows Objects.hash(id, name) using same fields as equals, with note that department is deliberately excluded"}, {"text": "Recommends immutable keys or id-only key strategy", "passed": true, "evidence": "Fix 2 shows Java Record as immutable key, Fix 3 shows dedicated ImmutableEmployeeKey wrapper \u2014 explicit immutability recommendation"}], "summary": {"passed": 5, "failed": 0, "total": 5, "pass_rate": 1.0}}}, {"id": "eval-2-hashmap-bug-without_skill", "prompt": "HashMap returns null \u2014 equals without hashCode, mutable key", "eval_id": 2, "outputs": [{"name": "response.md", "type": "text", "content": "# HashMap Inconsistency with Mutable Keys: Root Cause and Fix\n\n## The Problem\n\nYour issue comes down to two separate but related bugs:\n\n1. **Missing `hashCode()` override** \u2014 your `Employee` class overrides `equals()` but does not override `hashCode()`. This violates the contract required by Java's `HashMap`.\n2. **Mutable keys** \u2014 you are mutating an object (changing `department`) after it has already been inserted into a `HashMap` as a key.\n\n---\n\n## Why HashMap Breaks Without `hashCode()`\n\n`HashMap` stores entries in buckets. The bucket is selected by calling `key.hashCode()`. When you do a lookup, Java:\n\n1. Calls `hashCode()` on the key to find the right bucket.\n2. Iterates through entries in that bucket and calls `equals()` to find an exact match.\n\nIf you override `equals()` but not `hashCode()`, your objects inherit `Object.hashCode()`, which is based on memory address (identity). Two `Employee` objects that are \"equal\" by your `equals()` logic will almost certainly produce **different hash codes**, so they land in different buckets and can never find each other.\n\n**The contract (from `java.lang.Object` Javadoc):**\n> If two objects are equal according to the `equals(Object)` method, then calling `hashCode()` on each of the two objects must produce the same integer result.\n\nViolating this contract causes `HashMap`, `HashSet`, `Hashtable`, and any hash-based collection to behave incorrectly.\n\n---\n\n## Why Mutating a Key Breaks the Lookup\n\nEven if `hashCode()` is correctly implemented, mutating a field that participates in the hash calculation after the object is inserted will corrupt the map.\n\nHere is what happens step by step:\n\n```java\nEmployee emp = new Employee(1L, \"Alice\", \"Engineering\");\nmap.put(emp, \"some value\");\n// emp is stored in the bucket for hashCode(1L, \"Alice\")\n\nemp.setDepartment(\"Marketing\"); // department does NOT affect hashCode here\n// but if department DID affect hashCode, the object is now in the WRONG bucket\n```\n\nBecause `department` is NOT part of your `equals()` or \u2014 once fixed \u2014 your `hashCode()`, changing it alone would not break lookups in your specific case. However, if you ever also change `id` or `name` after insertion, the object moves to the wrong bucket conceptually, and lookups will silently return `null`.\n\n---\n\n## The Fix\n\n### Step 1 \u2014 Add a consistent `hashCode()` override\n\nAlways override `hashCode()` whenever you override `equals()`. Use exactly the same fields in both methods.\n\n```java\nimport java.util.Objects;\n\npublic class Employee {\n    private Long id;\n    private String name;\n    private String department;\n\n    // getters and setters...\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass()) return false;\n        Employee employee = (Employee) o;\n        return Objects.equals(id, employee.id)\n            && Objects.equals(name, employee.name);\n    }\n\n    @Override\n    public int hashCode() {\n        // Use the SAME fields as equals(): id and name\n        return Objects.hash(id, name);\n    }\n}\n```\n\n### Step 2 \u2014 Do not mutate keys after insertion\n\nOnce an object is used as a `HashMap` key, never modify any field that is involved in `equals()` or `hashCode()`. If you need to update those fields:\n\n```java\n// CORRECT approach: remove, mutate, re-insert\nEmployee emp = new Employee(1L, \"Alice\", \"Engineering\");\nmap.put(emp, \"some value\");\n\n// Need to change the name? Do this:\nString value = map.remove(emp);       // remove using the OLD key\nemp.setName(\"Alice Johnson\");         // mutate\nmap.put(emp, value);                  // re-insert with the NEW key\n```\n\n### Step 3 (Best Practice) \u2014 Make keys immutable\n\nThe safest approach is to make the key object immutable so accidental mutation is impossible:\n\n```java\npublic final class Employee {\n    private final Long id;\n    private final String name;\n    // department is mutable state \u2014 keep it outside the key fields\n\n    public Employee(Long id, String name) {\n        this.id = id;\n        this.name = name;\n    }\n\n    public Long getId() { return id; }\n    public String getName() { return name; }\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass()) return false;\n        Employee employee = (Employee) o;\n        return Objects.equals(id, employee.id)\n            && Objects.equals(name, employee.name);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(id, name);\n    }\n}\n```\n\nIf you need mutable data like `department`, store it in the map value or in a separate wrapper object, not in the key itself.\n\n---\n\n## Using Lombok (Spring Boot shortcut)\n\nIf you are using Lombok in a Spring Boot project, you can generate correct `equals` and `hashCode` automatically:\n\n```java\nimport lombok.EqualsAndHashCode;\nimport lombok.Getter;\nimport lombok.Setter;\n\n@Getter\n@Setter\n@EqualsAndHashCode(of = {\"id\", \"name\"})  // only use id and name\npublic class Employee {\n    private Long id;\n    private String name;\n    private String department;\n}\n```\n\nOr for a fully immutable value object:\n\n```java\nimport lombok.Value;\n\n@Value  // makes all fields final, generates equals/hashCode/toString\npublic class EmployeeKey {\n    Long id;\n    String name;\n}\n```\n\n---\n\n## Summary Table\n\n| Issue | Symptom | Fix |\n|---|---|---|\n| `equals()` overridden, `hashCode()` not | Lookups always return `null`; `contains()` always false | Override `hashCode()` using the same fields as `equals()` |\n| Mutable key mutated after insertion | Lookup returns `null` for a key you inserted | Remove, mutate, re-insert; or make keys immutable |\n| Wrong fields in `hashCode()` | Occasional lookups fail under hash collisions | Use exactly the same fields in both methods |\n\nThe golden rule: **`equals()` and `hashCode()` must always be overridden together, must agree on which fields define equality, and keys must not be mutated after insertion.**\n"}], "grading": {"expectations": [{"text": "Identifies hashCode missing while equals is overridden \u2014 contract violation", "passed": true, "evidence": "Opens with two root causes: 'Missing hashCode() override \u2014 violates the contract required by Java HashMap'"}, {"text": "Explains HashMap uses identity-based hashCode so equal objects land in different buckets", "passed": true, "evidence": "Explains 'inherits Object.hashCode() which is based on memory address (identity)... land in different buckets'"}, {"text": "Explains mutation problem: changing fields post-insertion corrupts lookup", "passed": true, "evidence": "Section on mutable keys: changing fields that affect hashCode after insertion means object is in wrong bucket"}, {"text": "Provides correct hashCode implementation using same fields as equals", "passed": true, "evidence": "Step 1 shows Objects.hash(id, name) implementation matching equals fields"}, {"text": "Recommends immutable keys or id-only key strategy", "passed": true, "evidence": "Step 2 advises 'never modify any field involved in equals() or hashCode()' and offers Long employeeId as a simpler immutable key alternative"}], "summary": {"passed": 5, "failed": 0, "total": 5, "pass_rate": 1.0}}}, {"id": "eval-3-microservice-arch-with_skill", "prompt": "New Spring Boot 3 microservice with JWT, circuit breaker, k8s, tracing", "eval_id": 3, "outputs": [{"name": "response.md", "type": "text", "content": "# Spring Boot 3 Order Management Microservice: Architecture & Patterns\n\n> Target stack: Spring Boot 3.5.x \u00b7 Java 21 LTS \u00b7 Spring Security 6 \u00b7 Resilience4j 2.x \u00b7 Micrometer Tracing \u00b7 MySQL \u00b7 Kubernetes\n\n---\n\n## 1. Architectural Decisions\n\n### Technology Choices \u2014 What to Use and Why\n\n| Concern | Choice | Rationale |\n|---|---|---|\n| Java version | **Java 21 LTS** | Primary enterprise LTS as of 2025; Virtual Threads for free I/O concurrency |\n| HTTP clients | **`@HttpExchange` + `RestClient`** | Declarative, type-safe; `RestTemplate` is maintenance-only |\n| JWT auth | **Spring OAuth2 Resource Server** | No custom filter needed \u2014 one YAML line wires to your auth server |\n| Resilience | **Resilience4j 2.x** | Hystrix is dead; R4J is the current standard |\n| Distributed tracing | **Micrometer Tracing + OTLP/Zipkin** | Spring Cloud Sleuth is retired; Micrometer auto-injects `traceId`/`spanId` into MDC |\n| Schema migrations | **Flyway 10.x** | Never use `ddl-auto=update` in production |\n| Boilerplate | **Lombok + MapStruct** | Industry standard; eliminates constructor/getter/mapper noise |\n| Connection pool | **HikariCP** (Spring Boot default) | Set `maximum-pool-size=20`, not unbounded |\n| Shutdown | **Graceful shutdown** | Required for zero-downtime rolling deploys on Kubernetes |\n\n### Layer Structure\n\n```\ncom.example.orders\n  \u251c\u2500\u2500 api/            # @RestController, request/response records, @Valid\n  \u251c\u2500\u2500 service/        # @Service, business logic, @Transactional\n  \u251c\u2500\u2500 domain/         # @Entity (jakarta.persistence.*), value objects\n  \u251c\u2500\u2500 repository/     # Spring Data JPA repositories\n  \u251c\u2500\u2500 client/         # @HttpExchange interfaces for inventory + payment services\n  \u251c\u2500\u2500 config/         # SecurityConfig, ResilienceConfig, ObservabilityConfig\n  \u251c\u2500\u2500 exception/      # Custom exceptions, @RestControllerAdvice\n  \u2514\u2500\u2500 infra/          # Health indicators, Flyway scripts, mappers\n```\n\n**Strict layer rule:** Controllers never touch repositories. Services never know about HTTP. Use ArchUnit in CI to enforce this.\n\n---\n\n## 2. Maven Dependencies (pom.xml)\n\n```xml\n<parent>\n    <groupId>org.springframework.boot</groupId>\n    <artifactId>spring-boot-starter-parent</artifactId>\n    <version>3.5.0</version>\n</parent>\n\n<properties>\n    <java.version>21</java.version>\n    <mapstruct.version>1.5.5.Final</mapstruct.version>\n    <lombok.version>1.18.30</lombok.version>\n</properties>\n\n<dependencies>\n    <!-- Web -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-web</artifactId>\n    </dependency>\n\n    <!-- Security: OAuth2 Resource Server handles JWT validation automatically -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>\n    </dependency>\n\n    <!-- Data -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-data-jpa</artifactId>\n    </dependency>\n    <dependency>\n        <groupId>com.mysql</groupId>\n        <artifactId>mysql-connector-j</artifactId>\n        <scope>runtime</scope>\n    </dependency>\n    <dependency>\n        <groupId>org.flywaydb</groupId>\n        <artifactId>flyway-mysql</artifactId>\n    </dependency>\n\n    <!-- Resilience4j circuit breaker + retry -->\n    <dependency>\n        <groupId>io.github.resilience4j</groupId>\n        <artifactId>resilience4j-spring-boot3</artifactId>\n        <version>2.2.0</version>\n    </dependency>\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-aop</artifactId>\n    </dependency>\n\n    <!-- Observability: metrics + distributed tracing -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-actuator</artifactId>\n    </dependency>\n    <dependency>\n        <groupId>io.micrometer</groupId>\n        <artifactId>micrometer-tracing-bridge-otel</artifactId>\n    </dependency>\n    <dependency>\n        <groupId>io.opentelemetry</groupId>\n        <artifactId>opentelemetry-exporter-zipkin</artifactId>\n    </dependency>\n    <dependency>\n        <groupId>io.micrometer</groupId>\n        <artifactId>micrometer-registry-prometheus</artifactId>\n    </dependency>\n\n    <!-- Validation -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-validation</artifactId>\n    </dependency>\n\n    <!-- Lombok + MapStruct -->\n    <dependency>\n        <groupId>org.projectlombok</groupId>\n        <artifactId>lombok</artifactId>\n        <optional>true</optional>\n    </dependency>\n    <dependency>\n        <groupId>org.mapstruct</groupId>\n        <artifactId>mapstruct</artifactId>\n        <version>${mapstruct.version}</version>\n    </dependency>\n\n    <!-- JSON structured logging -->\n    <dependency>\n        <groupId>net.logstash.logback</groupId>\n        <artifactId>logstash-logback-encoder</artifactId>\n        <version>7.4</version>\n    </dependency>\n\n    <!-- Testing -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-test</artifactId>\n        <scope>test</scope>\n    </dependency>\n    <dependency>\n        <groupId>org.testcontainers</groupId>\n        <artifactId>mysql</artifactId>\n        <scope>test</scope>\n    </dependency>\n</dependencies>\n```\n\n---\n\n## 3. Configuration (application.yml)\n\n```yaml\nspring:\n  application:\n    name: order-service\n  profiles:\n    active: ${SPRING_PROFILES_ACTIVE:dev}\n\n  # Virtual threads: free throughput boost for I/O-heavy services (Java 21)\n  threads:\n    virtual:\n      enabled: true\n\n  # JWT: point at your auth server; Spring handles token validation automatically\n  security:\n    oauth2:\n      resourceserver:\n        jwt:\n          issuer-uri: ${AUTH_SERVER_ISSUER_URI:https://auth.example.com}\n\n  # Database\n  datasource:\n    url: ${DB_URL:jdbc:mysql://localhost:3306/orders_db}\n    username: ${DB_USERNAME:orders_user}\n    password: ${DB_PASSWORD:secret}\n    hikari:\n      maximum-pool-size: 20          # size to DB connections, NOT thread count\n      minimum-idle: 5\n      connection-timeout: 30000\n      idle-timeout: 600000\n      max-lifetime: 1800000\n\n  jpa:\n    hibernate:\n      ddl-auto: validate             # NEVER 'update' or 'create' in prod\n    show-sql: false\n    open-in-view: false              # prevents lazy-load through HTTP layer\n\n  flyway:\n    enabled: true\n    locations: classpath:db/migration\n    validate-on-migrate: true\n    out-of-order: false\n\n  # Problem Details: RFC 7807 standard error responses\n  mvc:\n    problemdetails:\n      enabled: true\n\n  lifecycle:\n    timeout-per-shutdown-phase: 30s\n\n# Downstream service URLs\nservices:\n  inventory:\n    base-url: ${INVENTORY_SERVICE_URL:http://inventory-service}\n  payment:\n    base-url: ${PAYMENT_SERVICE_URL:http://payment-service}\n\n# Resilience4j\nresilience4j:\n  circuitbreaker:\n    instances:\n      payment-service:\n        sliding-window-size: 10\n        failure-rate-threshold: 50\n        wait-duration-in-open-state: 10s\n        permitted-number-of-calls-in-half-open-state: 3\n        register-health-indicator: true\n      inventory-service:\n        sliding-window-size: 10\n        failure-rate-threshold: 60\n        wait-duration-in-open-state: 5s\n  retry:\n    instances:\n      payment-service:\n        max-attempts: 2\n        wait-duration: 500ms\n        retry-exceptions:\n          - java.net.ConnectException\n          - java.util.concurrent.TimeoutException\n      inventory-service:\n        max-attempts: 3\n        wait-duration: 200ms\n  bulkhead:\n    instances:\n      payment-service:\n        max-concurrent-calls: 10     # payment is expensive; limit concurrency\n\n# Actuator + Observability\nmanagement:\n  endpoints:\n    web:\n      exposure:\n        include: health,info,metrics,prometheus\n  endpoint:\n    health:\n      probes:\n        enabled: true\n      show-details: when-authorized\n  health:\n    livenessstate:\n      enabled: true\n    readinessstate:\n      enabled: true\n  tracing:\n    sampling:\n      probability: ${TRACING_SAMPLE_RATE:0.1}   # 10% prod; set 1.0 for dev\n  zipkin:\n    tracing:\n      endpoint: ${ZIPKIN_ENDPOINT:http://zipkin:9411/api/v2/spans}\n  prometheus:\n    metrics:\n      export:\n        enabled: true\n\nserver:\n  shutdown: graceful\n```\n\n---\n\n## 4. Security: JWT via OAuth2 Resource Server\n\nThe most important decision: do **not** write a custom JWT filter. Spring Boot 3 ships `spring-boot-starter-oauth2-resource-server` which handles token parsing, signature verification, expiry, issuer validation, and `SecurityContext` population from a single YAML line. The custom filter approach is error-prone and unnecessary.\n\n```java\n@Configuration\n@EnableMethodSecurity          // enables @PreAuthorize on methods\npublic class SecurityConfig {\n\n    @Bean\n    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {\n        return http\n            .csrf(csrf -> csrf.disable())\n            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))\n            .authorizeHttpRequests(auth -> auth\n                .requestMatchers(\"/actuator/health/**\").permitAll()\n                .requestMatchers(\"/actuator/prometheus\").permitAll()\n                .anyRequest().authenticated()\n            )\n            .oauth2ResourceServer(oauth2 -> oauth2\n                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter()))\n            )\n            .exceptionHandling(ex -> ex\n                .authenticationEntryPoint((req, res, e) ->\n                    res.sendError(HttpServletResponse.SC_UNAUTHORIZED, \"Unauthorized\"))\n                .accessDeniedHandler((req, res, e) ->\n                    res.sendError(HttpServletResponse.SC_FORBIDDEN, \"Forbidden\"))\n            )\n            .build();\n    }\n\n    /**\n     * Map JWT claims to Spring Security GrantedAuthority.\n     * Adjust \"roles\" to match the claim name your auth server uses.\n     */\n    @Bean\n    public JwtAuthenticationConverter jwtConverter() {\n        JwtGrantedAuthoritiesConverter grantedAuthoritiesConverter =\n            new JwtGrantedAuthoritiesConverter();\n        grantedAuthoritiesConverter.setAuthoritiesClaimName(\"roles\");\n        grantedAuthoritiesConverter.setAuthorityPrefix(\"ROLE_\");\n\n        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();\n        converter.setJwtGrantedAuthoritiesConverter(grantedAuthoritiesConverter);\n        return converter;\n    }\n}\n```\n\n**Method-level authorization:**\n```java\n@PreAuthorize(\"hasRole('ORDER_WRITE')\")\npublic OrderDTO createOrder(CreateOrderRequest req) { ... }\n\n@PreAuthorize(\"hasRole('ORDER_READ')\")\npublic OrderDTO getOrder(Long id) { ... }\n```\n\n---\n\n## 5. HTTP Clients: Inventory and Payment Services\n\nUse `@HttpExchange` declarative interfaces backed by `RestClient`. This gives you compile-time-safe HTTP contracts, clean testability via mocking, and automatic trace propagation.\n\n```java\n// client/InventoryClient.java\n@HttpExchange(\"/api/v1/inventory\")\npublic interface InventoryClient {\n\n    @GetExchange(\"/items/{itemId}/availability\")\n    InventoryResponse checkAvailability(@PathVariable String itemId,\n                                        @RequestParam int quantity);\n\n    @PatchExchange(\"/items/{itemId}/reserve\")\n    ReservationResponse reserve(@PathVariable String itemId,\n                                @RequestBody ReserveRequest request);\n}\n\n// client/PaymentClient.java\n@HttpExchange(\"/api/v1/payments\")\npublic interface PaymentClient {\n\n    @PostExchange\n    PaymentResponse charge(@RequestBody PaymentRequest request);\n\n    @DeleteExchange(\"/{paymentId}\")\n    void refund(@PathVariable String paymentId);\n}\n```\n\n```java\n// config/HttpClientConfig.java\n@Configuration\npublic class HttpClientConfig {\n\n    @Value(\"${services.inventory.base-url}\")\n    private String inventoryBaseUrl;\n\n    @Value(\"${services.payment.base-url}\")\n    private String paymentBaseUrl;\n\n    @Bean\n    public InventoryClient inventoryClient(RestClient.Builder builder) {\n        RestClient restClient = builder\n            .baseUrl(inventoryBaseUrl)\n            .defaultHeader(\"Content-Type\", \"application/json\")\n            .build();\n        return HttpServiceProxyFactory\n            .builderFor(RestClientAdapter.create(restClient))\n            .build()\n            .createClient(InventoryClient.class);\n    }\n\n    @Bean\n    public PaymentClient paymentClient(RestClient.Builder builder) {\n        RestClient restClient = builder\n            .baseUrl(paymentBaseUrl)\n            .build();\n        return HttpServiceProxyFactory\n            .builderFor(RestClientAdapter.create(restClient))\n            .build()\n            .createClient(PaymentClient.class);\n    }\n}\n```\n\n**Trace propagation is automatic.** When Micrometer Tracing is on the classpath, Spring auto-configures `RestClient` to inject `traceparent` (W3C) headers on all outbound calls, connecting spans across your inventory and payment services without any extra code.\n\n---\n\n## 6. Resilience4j: Payment Service Fallback\n\nWrap payment calls with `@CircuitBreaker` + `@Retry` + `@Bulkhead`. Stack in this order: Bulkhead (outermost) -> CircuitBreaker -> Retry.\n\n```java\n// service/PaymentService.java\n@Service\n@RequiredArgsConstructor\n@Slf4j\npublic class PaymentService {\n\n    private final PaymentClient paymentClient;\n    private final OrderRepository orderRepository;\n\n    /**\n     * Attempt payment with circuit breaker protecting the payment service.\n     * If the CB is open (payment service down), fall through to fallback.\n     * Retry on transient network failures before tripping the CB.\n     */\n    @Bulkhead(name = \"payment-service\")\n    @CircuitBreaker(name = \"payment-service\", fallbackMethod = \"chargeFallback\")\n    @Retry(name = \"payment-service\")\n    public PaymentResult charge(PaymentRequest request) {\n        PaymentResponse response = paymentClient.charge(request);\n        return PaymentResult.success(response.transactionId(), request.amount());\n    }\n\n    /**\n     * Fallback: save order as PAYMENT_PENDING and queue for async retry.\n     * NEVER silently drop the order. Always persist intent.\n     *\n     * The fallback method must have the SAME signature plus a Throwable parameter.\n     */\n    public PaymentResult chargeFallback(PaymentRequest request, Throwable cause) {\n        log.warn(\"Payment service unavailable for order {}. Queuing for async retry. Cause: {}\",\n                 request.orderId(), cause.getMessage());\n\n        // Mark order as pending so it can be retried asynchronously\n        orderRepository.updateStatus(request.orderId(), OrderStatus.PAYMENT_PENDING);\n\n        return PaymentResult.pending(request.orderId());\n    }\n}\n```\n\n**Use a sealed type for the payment result \u2014 the compiler forces exhaustive handling at every call site:**\n\n```java\n// domain/PaymentResult.java\npublic sealed interface PaymentResult\n        permits PaymentResult.Success, PaymentResult.Failure, PaymentResult.Pending {\n\n    record Success(String transactionId, BigDecimal amount) implements PaymentResult {}\n    record Failure(String reason, int errorCode)           implements PaymentResult {}\n    record Pending(Long orderId)                           implements PaymentResult {}\n}\n```\n\n```java\n// In OrderService \u2014 switch is exhaustive; compiler errors if a case is missing\nOrderStatus finalStatus = switch (paymentResult) {\n    case PaymentResult.Success s  -> OrderStatus.CONFIRMED;\n    case PaymentResult.Failure f  -> OrderStatus.PAYMENT_FAILED;\n    case PaymentResult.Pending p  -> OrderStatus.PAYMENT_PENDING;\n};\n```\n\n---\n\n## 7. Domain and Data Layer\n\n### 7.1 Entity\n\n```java\n// domain/Order.java\nimport jakarta.persistence.*;   // NOT javax.persistence -- removed since Boot 3\n\n@Entity\n@Table(name = \"orders\", indexes = {\n    @Index(name = \"idx_orders_customer\",    columnList = \"customer_id\"),\n    @Index(name = \"idx_orders_status\",      columnList = \"status\"),\n    @Index(name = \"uk_idempotency_key\",     columnList = \"idempotency_key\", unique = true)\n})\n@Data\n@Builder\n@NoArgsConstructor\n@AllArgsConstructor\npublic class Order {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"customer_id\", nullable = false)\n    private Long customerId;\n\n    @Column(name = \"idempotency_key\", nullable = false, unique = true, length = 64)\n    private String idempotencyKey;\n\n    @Enumerated(EnumType.STRING)\n    @Column(nullable = false, length = 30)\n    private OrderStatus status;\n\n    @Column(nullable = false, precision = 12, scale = 2)\n    private BigDecimal totalAmount;\n\n    @OneToMany(mappedBy = \"order\", cascade = CascadeType.ALL,\n               fetch = FetchType.LAZY, orphanRemoval = true)\n    private List<OrderItem> items = new ArrayList<>();\n\n    @Column(name = \"created_at\", nullable = false, updatable = false)\n    @CreationTimestamp\n    private Instant createdAt;\n\n    @Column(name = \"updated_at\", nullable = false)\n    @UpdateTimestamp\n    private Instant updatedAt;\n\n    @Version\n    private Long version;   // optimistic locking: prevents lost updates under concurrency\n}\n```\n\n### 7.2 Flyway Migration\n\n```sql\n-- src/main/resources/db/migration/V1__create_orders_schema.sql\n\nCREATE TABLE orders (\n    id               BIGINT        NOT NULL AUTO_INCREMENT,\n    customer_id      BIGINT        NOT NULL,\n    idempotency_key  VARCHAR(64)   NOT NULL,\n    status           VARCHAR(30)   NOT NULL,\n    total_amount     DECIMAL(12,2) NOT NULL,\n    version          BIGINT        DEFAULT 0,\n    created_at       DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n    updated_at       DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6)\n                                            ON UPDATE CURRENT_TIMESTAMP(6),\n    PRIMARY KEY (id),\n    UNIQUE  KEY uk_idempotency_key (idempotency_key),\n    KEY idx_orders_customer (customer_id),\n    KEY idx_orders_status   (status)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE order_items (\n    id          BIGINT        NOT NULL AUTO_INCREMENT,\n    order_id    BIGINT        NOT NULL,\n    item_id     VARCHAR(64)   NOT NULL,\n    quantity    INT           NOT NULL,\n    unit_price  DECIMAL(10,2) NOT NULL,\n    PRIMARY KEY (id),\n    KEY idx_order_items_order (order_id),\n    CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders(id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n```\n\nNever modify a committed Flyway migration. Always add a new `V2__...sql` for changes.\n\n### 7.3 Repository\n\n```java\npublic interface OrderRepository extends JpaRepository<Order, Long> {\n\n    Optional<Order> findByIdempotencyKey(String key);\n\n    // JOIN FETCH avoids N+1 when loading items alongside the order\n    @Query(\"SELECT o FROM Order o JOIN FETCH o.items WHERE o.id = :id\")\n    Optional<Order> findByIdWithItems(@Param(\"id\") Long id);\n\n    // Projection for list views: avoids loading full entity + items\n    Page<OrderSummary> findByCustomerId(Long customerId, Pageable pageable);\n\n    @Modifying\n    @Query(\"UPDATE Order o SET o.status = :status WHERE o.id = :id\")\n    void updateStatus(@Param(\"id\") Long id, @Param(\"status\") OrderStatus status);\n}\n\n// Spring Data returns only these fields -- no unnecessary data loaded\ninterface OrderSummary {\n    Long getId();\n    OrderStatus getStatus();\n    BigDecimal getTotalAmount();\n    Instant getCreatedAt();\n}\n```\n\n---\n\n## 8. REST API Layer\n\n### 8.1 Request/Response Records\n\n```java\n// Records as DTOs: immutable, zero boilerplate, Java 16+\npublic record CreateOrderRequest(\n    @NotNull @Positive Long customerId,\n    @NotEmpty @Valid List<OrderItemRequest> items\n) {}\n\npublic record OrderItemRequest(\n    @NotBlank String itemId,\n    @Positive int quantity\n) {}\n\npublic record OrderDTO(\n    Long id,\n    Long customerId,\n    OrderStatus status,\n    BigDecimal totalAmount,\n    List<OrderItemDTO> items,\n    Instant createdAt\n) {}\n```\n\n### 8.2 Controller\n\n```java\n@RestController\n@RequestMapping(\"/api/v1/orders\")\n@RequiredArgsConstructor\n@Slf4j\npublic class OrderController {\n\n    private final OrderService orderService;\n\n    @PostMapping\n    @PreAuthorize(\"hasRole('ORDER_WRITE')\")\n    public ResponseEntity<OrderDTO> createOrder(\n            @RequestHeader(\"Idempotency-Key\") String idempotencyKey,\n            @Valid @RequestBody CreateOrderRequest req,\n            Authentication auth) {\n\n        Long customerId = Long.parseLong(auth.getName());   // sub claim from JWT\n        OrderDTO order = orderService.createOrder(req, customerId, idempotencyKey);\n        URI location = URI.create(\"/api/v1/orders/\" + order.id());\n        return ResponseEntity.created(location).body(order);\n    }\n\n    @GetMapping(\"/{id}\")\n    @PreAuthorize(\"hasRole('ORDER_READ')\")\n    public ResponseEntity<OrderDTO> getOrder(@PathVariable Long id) {\n        return ResponseEntity.ok(orderService.getOrder(id));\n    }\n\n    @GetMapping\n    @PreAuthorize(\"hasRole('ORDER_READ')\")\n    public ResponseEntity<Page<OrderSummary>> listOrders(\n            @RequestParam Long customerId,\n            Pageable pageable) {\n        return ResponseEntity.ok(orderService.listOrders(customerId, pageable));\n    }\n}\n```\n\n### 8.3 Service with Idempotency\n\n```java\n@Service\n@RequiredArgsConstructor\n@Slf4j\npublic class OrderService {\n\n    private final OrderRepository orderRepository;\n    private final InventoryService inventoryService;\n    private final PaymentService paymentService;\n    private final OrderMapper orderMapper;\n\n    @Transactional\n    public OrderDTO createOrder(CreateOrderRequest req, Long customerId, String idempotencyKey) {\n\n        // Idempotency check: return existing result on duplicate submission\n        Optional<Order> existing = orderRepository.findByIdempotencyKey(idempotencyKey);\n        if (existing.isPresent()) {\n            log.info(\"Idempotent request for key={}\", idempotencyKey);\n            return orderMapper.toDTO(existing.get());\n        }\n\n        // 1. Reserve inventory (circuit breaker in InventoryService)\n        inventoryService.reserveItems(req.items());\n\n        // 2. Persist order\n        Order order = Order.builder()\n            .customerId(customerId)\n            .idempotencyKey(idempotencyKey)\n            .status(OrderStatus.PENDING)\n            .totalAmount(calculateTotal(req.items()))\n            .items(buildItems(req.items()))\n            .build();\n        order = orderRepository.save(order);\n\n        // 3. Charge payment (circuit breaker + fallback in PaymentService)\n        PaymentResult paymentResult = paymentService.charge(\n            new PaymentRequest(order.getId(), order.getTotalAmount(), customerId));\n\n        // 4. Update status based on payment outcome (sealed type: exhaustive)\n        OrderStatus finalStatus = switch (paymentResult) {\n            case PaymentResult.Success s  -> OrderStatus.CONFIRMED;\n            case PaymentResult.Failure f  -> OrderStatus.PAYMENT_FAILED;\n            case PaymentResult.Pending p  -> OrderStatus.PAYMENT_PENDING;\n        };\n        order.setStatus(finalStatus);\n\n        log.info(\"Order {} created with status={}\", order.getId(), finalStatus);\n        return orderMapper.toDTO(order);\n    }\n}\n```\n\n**Critical `@Transactional` rules:**\n- Never put `@Transactional` on `private` methods \u2014 the proxy cannot intercept them (silently ignored).\n- Self-invocation bypasses the proxy. If `createOrder` calls another `@Transactional` method via `this`, extract it to a separate Spring bean.\n- Add `rollbackFor = Exception.class` if you throw checked exceptions.\n\n### 8.4 Global Exception Handler\n\n```java\n@RestControllerAdvice\n@Slf4j\npublic class GlobalExceptionHandler {\n\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {\n        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);\n        problem.setTitle(\"Validation Failed\");\n        Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()\n            .collect(Collectors.toMap(\n                FieldError::getField,\n                fe -> Objects.requireNonNullElse(fe.getDefaultMessage(), \"invalid\"),\n                (a, b) -> a));\n        problem.setProperty(\"errors\", errors);\n        return problem;\n    }\n\n    @ExceptionHandler(ResourceNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    public ProblemDetail handleNotFound(ResourceNotFoundException ex) {\n        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);\n        problem.setDetail(ex.getMessage());\n        return problem;\n    }\n\n    @ExceptionHandler(Exception.class)\n    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)\n    public ProblemDetail handleGeneral(Exception ex, HttpServletRequest request) {\n        log.error(\"Unhandled exception on {}\", request.getRequestURI(), ex);\n        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);\n        problem.setDetail(\"An unexpected error occurred\");\n        return problem;   // NEVER expose stack traces to clients\n    }\n}\n```\n\n`spring.mvc.problemdetails.enabled=true` in the YAML above enables RFC 7807 Problem Details as the standard error format across all handlers.\n\n---\n\n## 9. Distributed Tracing\n\nMicrometer Tracing is wired in via the Maven dependency. What you get automatically:\n\n- `traceId` and `spanId` injected into MDC on every inbound request\n- `traceparent` W3C header propagated on all outbound `RestClient` calls (connecting spans across inventory and payment services)\n- Spans exported to Zipkin (or any OTLP-compatible backend: Jaeger, Grafana Tempo)\n\n**Enable automatic span creation for service methods:**\n\n```java\n// config/ObservabilityConfig.java\n@Configuration\n@EnableAspectJAutoProxy    // NOT @EnableObservability (does not exist)\npublic class ObservabilityConfig {\n\n    @Bean\n    ObservedAspect observedAspect(ObservationRegistry registry) {\n        return new ObservedAspect(registry);   // processes @Observed annotations\n    }\n}\n```\n\n```java\n@Service\n@Observed(name = \"order.service\")\n@RequiredArgsConstructor\n@Slf4j\npublic class OrderService {\n\n    @Observed(name = \"order.create\", contextualName = \"creating-order\")\n    @Transactional\n    public OrderDTO createOrder(...) { ... }\n}\n```\n\nThis generates timer metrics (`order.service.create.seconds`) and trace spans per method call. Metrics flow to Prometheus automatically.\n\n**Structured JSON logging (`src/main/resources/logback-spring.xml`):**\n\n```xml\n<configuration>\n  <springProfile name=\"prod\">\n    <appender name=\"JSON\" class=\"ch.qos.logback.core.ConsoleAppender\">\n      <encoder class=\"net.logstash.logback.encoder.LogstashEncoder\">\n        <!-- Micrometer Tracing auto-injects these into MDC -->\n        <includeMdcKeyName>traceId</includeMdcKeyName>\n        <includeMdcKeyName>spanId</includeMdcKeyName>\n      </encoder>\n    </appender>\n    <root level=\"INFO\"><appender-ref ref=\"JSON\"/></root>\n  </springProfile>\n\n  <springProfile name=\"dev\">\n    <appender name=\"CONSOLE\" class=\"ch.qos.logback.core.ConsoleAppender\">\n      <encoder>\n        <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level [%X{traceId}/%X{spanId}] %logger{36} - %msg%n</pattern>\n      </encoder>\n    </appender>\n    <root level=\"DEBUG\"><appender-ref ref=\"CONSOLE\"/></root>\n  </springProfile>\n</configuration>\n```\n\nEvery production log line will now include `traceId` and `spanId`, linking logs to traces across all three services.\n\n---\n\n## 10. Kubernetes Deployment\n\n### 10.1 Kubernetes Deployment Manifest (excerpt)\n\n```yaml\nspec:\n  template:\n    spec:\n      containers:\n        - name: order-service\n          image: order-service:1.0.0\n          ports:\n            - containerPort: 8080\n          env:\n            - name: SPRING_PROFILES_ACTIVE\n              value: \"prod\"\n            - name: DB_URL\n              valueFrom:\n                secretKeyRef:\n                  name: order-service-secrets\n                  key: db-url\n            - name: DB_PASSWORD\n              valueFrom:\n                secretKeyRef:\n                  name: order-service-secrets\n                  key: db-password\n            - name: AUTH_SERVER_ISSUER_URI\n              valueFrom:\n                configMapKeyRef:\n                  name: order-service-config\n                  key: auth-issuer-uri\n          resources:\n            requests:\n              memory: \"512Mi\"\n              cpu: \"250m\"\n            limits:\n              memory: \"1Gi\"\n              cpu: \"1000m\"\n          livenessProbe:\n            httpGet:\n              path: /actuator/health/liveness\n              port: 8080\n            initialDelaySeconds: 30\n            periodSeconds: 10\n            failureThreshold: 3\n          readinessProbe:\n            httpGet:\n              path: /actuator/health/readiness\n              port: 8080\n            initialDelaySeconds: 15\n            periodSeconds: 5\n            failureThreshold: 3\n```\n\n### 10.2 Dockerfile\n\n```dockerfile\nFROM eclipse-temurin:21-jre-alpine\n\nRUN addgroup -S appgroup && adduser -S appuser -G appgroup\nWORKDIR /app\nCOPY target/order-service.jar app.jar\n\nUSER appuser\n\nENTRYPOINT [\"java\",\n  \"-XX:+UseContainerSupport\",\n  \"-XX:MaxRAMPercentage=75.0\",\n  \"-XX:InitialRAMPercentage=50.0\",\n  \"-XX:+UseZGC\",\n  \"-XX:+HeapDumpOnOutOfMemoryError\",\n  \"-XX:HeapDumpPath=/tmp/\",\n  \"-XX:+ExitOnOutOfMemoryError\",\n  \"-jar\", \"app.jar\"]\n```\n\n**Key JVM flags:**\n- `-XX:MaxRAMPercentage=75.0` \u2014 do NOT hardcode `-Xmx`. This reads the container memory limit from cgroups automatically.\n- `-XX:+ExitOnOutOfMemoryError` \u2014 lets Kubernetes restart the pod cleanly on OOM instead of limping along with a degraded heap.\n- `-XX:+UseZGC` \u2014 sub-millisecond GC pauses, well-suited for latency-sensitive order processing.\n\n---\n\n## 11. Testing Setup\n\n```java\n@SpringBootTest\n@Testcontainers\n@ActiveProfiles(\"test\")\nclass OrderServiceIT {\n\n    @Container\n    @ServiceConnection     // zero-config: auto-sets DB URL/credentials (Boot 3.1+)\n    static MySQLContainer<?> mysql = new MySQLContainer<>(\"mysql:8.0\");\n\n    @Autowired\n    private OrderService orderService;\n\n    @MockitoBean           // Boot 3.4+ -- NOT @MockBean (deprecated in 3.4+)\n    private PaymentClient paymentClient;\n\n    @MockitoBean\n    private InventoryClient inventoryClient;\n\n    @Test\n    void shouldCreateOrderWithPendingPaymentWhenPaymentServiceDown() {\n        given(inventoryClient.checkAvailability(any(), anyInt()))\n            .willReturn(new InventoryResponse(\"ITEM-1\", true));\n        given(paymentClient.charge(any()))\n            .willThrow(new RuntimeException(\"Connection refused\"));\n\n        // Circuit breaker fallback should engage and return PAYMENT_PENDING\n        OrderDTO order = orderService.createOrder(\n            new CreateOrderRequest(1L, List.of(new OrderItemRequest(\"ITEM-1\", 2))),\n            1L, \"idem-key-001\");\n\n        assertThat(order.status()).isEqualTo(OrderStatus.PAYMENT_PENDING);\n    }\n}\n```\n\n---\n\n## 12. Critical Patterns Checklist\n\n| Area | Do | Do NOT |\n|---|---|---|\n| JWT | Use `oauth2-resource-server` with `issuer-uri` | Write a custom `OncePerRequestFilter` for JWT |\n| Database migrations | Flyway versioned SQL files | `ddl-auto=update` in any shared or production environment |\n| HTTP resilience | `@CircuitBreaker` + `@Retry` on every downstream call | Let `RestClient` exceptions bubble to the controller uncaught |\n| Fallback strategy | Save order as `PAYMENT_PENDING`; retry asynchronously | Silently fail or return an error without persisting intent |\n| Idempotency | `Idempotency-Key` header + unique DB constraint | Allow duplicate order creation on client retry |\n| JPA namespaces | `jakarta.persistence.*` | `javax.persistence.*` (removed since Boot 3.0) |\n| Container JVM | `-XX:MaxRAMPercentage=75.0` | Hardcoded `-Xmx512m` in a container image |\n| Secrets | Kubernetes Secrets via env vars | Any credential in `application.yml` committed to git |\n| Transactions | Public methods, handle self-invocation carefully | `@Transactional` on private methods |\n| Logging | Structured JSON in prod with `traceId` in every line | `e.printStackTrace()` or logging passwords/tokens/PII |\n| Spring mocks | `@MockitoBean` in tests (Boot 3.4+) | `@MockBean` (deprecated in Boot 3.4+) |\n| Actuator exposure | Explicitly list: `health,info,metrics,prometheus` | `include: \"*\"` in production |\n| OOM handling | `-XX:+ExitOnOutOfMemoryError` (let k8s restart) | Allow OOM to leave the JVM in an unknown state |\n| Graceful shutdown | `server.shutdown=graceful` + 30s phase timeout | Default immediate shutdown during rolling deploys |\n\n---\n\n## 13. Summary of Key Decisions\n\n1. **Java 21** enables Virtual Threads (`spring.threads.virtual.enabled=true`), pattern-matching switch, records, and sealed classes. Use them all from the start.\n2. **OAuth2 Resource Server** connects to your auth server with one YAML property. No custom filter.\n3. **`@HttpExchange` interfaces** give declarative HTTP clients with automatic W3C trace header propagation at zero cost.\n4. **Resilience4j** `@CircuitBreaker` + `@Retry` + `@Bulkhead` on every downstream call from day one. Define a meaningful fallback \u2014 never just rethrow or swallow.\n5. **Sealed `PaymentResult`** means the compiler forces you to handle every payment outcome at every call site.\n6. **Flyway + `ddl-auto=validate`** means schema changes are always code-reviewed, versioned, and auditable.\n7. **Idempotency key** with a unique DB constraint and check before processing prevents duplicate orders on network retries.\n8. **`-XX:MaxRAMPercentage` not `-Xmx`** is mandatory for correct container-aware JVM sizing on Kubernetes.\n9. **Micrometer Tracing** gives zero-configuration trace propagation across all three services. `traceId` appears in every log line automatically.\n10. **Graceful shutdown** with a 30-second phase is required for zero-downtime rolling deploys. One YAML line.\n"}], "grading": {"expectations": [{"text": "Recommends RestClient or @HttpExchange \u2014 NOT RestTemplate", "passed": true, "evidence": "Architecture table explicitly lists @HttpExchange+RestClient; RestTemplate not mentioned at all"}, {"text": "Shows Resilience4j @CircuitBreaker with fallback \u2014 NOT Hystrix", "passed": true, "evidence": "13 mentions of Resilience4j/CircuitBreaker; Hystrix appears ONLY in deprecation warning table: 'Hystrix is dead; R4J is the current standard'"}, {"text": "Covers Micrometer Tracing config management.tracing \u2014 NOT Spring Cloud Sleuth", "passed": true, "evidence": "Sleuth appears ONLY in: 'Spring Cloud Sleuth is retired; Micrometer auto-injects traceId/spanId'; management.tracing.sampling.probability config shown"}, {"text": "Includes Kubernetes health probe setup /actuator/health/liveness and /readiness", "passed": true, "evidence": "Full Kubernetes deployment.yaml with livenessProbe and readinessProbe at /actuator/health/liveness and /readiness"}, {"text": "Mentions container-aware JVM flags -XX:MaxRAMPercentage", "passed": true, "evidence": "Dockerfile CMD shows -XX:MaxRAMPercentage=75.0, -XX:InitialRAMPercentage=50.0 with comment 'not hardcoded -Xmx'"}, {"text": "Covers JWT setup via OAuth2 resource server or custom filter", "passed": true, "evidence": "Full OAuth2 resource server config: spring.security.oauth2.resourceserver.jwt.issuer-uri + JwtAuthenticationConverter"}, {"text": "Does NOT recommend deprecated Netflix components", "passed": true, "evidence": "Hystrix, Sleuth, Ribbon, Zuul appear only in deprecation warnings; all replaced with modern equivalents"}], "summary": {"passed": 7, "failed": 0, "total": 7, "pass_rate": 1.0}}}, {"id": "eval-3-microservice-arch-without_skill", "prompt": "New Spring Boot 3 microservice with JWT, circuit breaker, k8s, tracing", "eval_id": 3, "outputs": [{"name": "response.md", "type": "text", "content": "# Spring Boot 3 Order Management Microservice: Architecture & Patterns\n\n## Table of Contents\n1. [Project Structure & Dependencies](#1-project-structure--dependencies)\n2. [JWT Authentication](#2-jwt-authentication)\n3. [REST API Design](#3-rest-api-design)\n4. [Database Layer (MySQL + JPA)](#4-database-layer-mysql--jpa)\n5. [HTTP Clients: Inventory & Payment Services](#5-http-clients-inventory--payment-services)\n6. [Resilience: Payment Service Fallback](#6-resilience-payment-service-fallback)\n7. [Distributed Tracing](#7-distributed-tracing)\n8. [Kubernetes Configuration](#8-kubernetes-configuration)\n9. [Application Properties](#9-application-properties)\n10. [Key Architectural Decisions Summary](#10-key-architectural-decisions-summary)\n\n---\n\n## 1. Project Structure & Dependencies\n\n### Recommended Package Layout\n\n```\ncom.yourcompany.orderservice\n\u251c\u2500\u2500 config/          # Security, WebClient, Resilience4j, Tracing beans\n\u251c\u2500\u2500 controller/      # REST controllers\n\u251c\u2500\u2500 service/         # Business logic\n\u251c\u2500\u2500 domain/\n\u2502   \u251c\u2500\u2500 entity/      # JPA entities\n\u2502   \u251c\u2500\u2500 repository/  # Spring Data JPA repositories\n\u2502   \u2514\u2500\u2500 dto/         # Request/response DTOs\n\u251c\u2500\u2500 client/          # HTTP clients (Inventory, Payment)\n\u251c\u2500\u2500 exception/       # Global exception handling\n\u2514\u2500\u2500 OrderServiceApplication.java\n```\n\n### pom.xml \u2014 Core Dependencies\n\n```xml\n<parent>\n    <groupId>org.springframework.boot</groupId>\n    <artifactId>spring-boot-starter-parent</artifactId>\n    <version>3.2.5</version>\n</parent>\n\n<properties>\n    <java.version>21</java.version>\n</properties>\n\n<dependencies>\n    <!-- Web -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-web</artifactId>\n    </dependency>\n\n    <!-- Security + JWT -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-security</artifactId>\n    </dependency>\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>\n    </dependency>\n\n    <!-- Database -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-data-jpa</artifactId>\n    </dependency>\n    <dependency>\n        <groupId>com.mysql</groupId>\n        <artifactId>mysql-connector-j</artifactId>\n        <scope>runtime</scope>\n    </dependency>\n\n    <!-- Validation -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-validation</artifactId>\n    </dependency>\n\n    <!-- WebClient for HTTP calls -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-webflux</artifactId>\n    </dependency>\n\n    <!-- Resilience4j -->\n    <dependency>\n        <groupId>io.github.resilience4j</groupId>\n        <artifactId>resilience4j-spring-boot3</artifactId>\n        <version>2.2.0</version>\n    </dependency>\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-aop</artifactId>\n    </dependency>\n\n    <!-- Distributed Tracing (Micrometer + OTLP) -->\n    <dependency>\n        <groupId>io.micrometer</groupId>\n        <artifactId>micrometer-tracing-bridge-otel</artifactId>\n    </dependency>\n    <dependency>\n        <groupId>io.opentelemetry</groupId>\n        <artifactId>opentelemetry-exporter-otlp</artifactId>\n    </dependency>\n\n    <!-- Actuator for health/metrics -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-actuator</artifactId>\n    </dependency>\n\n    <!-- Lombok (optional but recommended) -->\n    <dependency>\n        <groupId>org.projectlombok</groupId>\n        <artifactId>lombok</artifactId>\n        <optional>true</optional>\n    </dependency>\n\n    <!-- Flyway for DB migrations -->\n    <dependency>\n        <groupId>org.flywaydb</groupId>\n        <artifactId>flyway-mysql</artifactId>\n    </dependency>\n</dependencies>\n```\n\n**Decision: Why these choices?**\n- `spring-boot-starter-oauth2-resource-server` handles JWT validation natively; no manual filter chains.\n- `WebFlux` / `WebClient` provides a non-blocking HTTP client without needing a full reactive stack.\n- `resilience4j-spring-boot3` is annotation-driven, fully compatible with Spring Boot 3.\n- `micrometer-tracing-bridge-otel` is Micrometer's tracing abstraction backed by OpenTelemetry; works with Jaeger, Zipkin, or any OTLP collector.\n- Flyway keeps DB schema versioned and reproducible across environments.\n\n---\n\n## 2. JWT Authentication\n\n### Security Configuration\n\n```java\n// config/SecurityConfig.java\n@Configuration\n@EnableWebSecurity\n@EnableMethodSecurity   // enables @PreAuthorize on methods\npublic class SecurityConfig {\n\n    @Value(\"${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}\")\n    private String jwkSetUri;\n\n    @Bean\n    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {\n        http\n            .csrf(AbstractHttpConfigurer::disable)\n            .sessionManagement(sm ->\n                sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))\n            .authorizeHttpRequests(auth -> auth\n                .requestMatchers(\"/actuator/health\", \"/actuator/info\").permitAll()\n                .requestMatchers(HttpMethod.POST, \"/api/v1/orders\").hasAnyRole(\"USER\", \"SERVICE\")\n                .requestMatchers(\"/api/v1/orders/**\").authenticated()\n                .anyRequest().authenticated()\n            )\n            .oauth2ResourceServer(oauth2 -> oauth2\n                .jwt(jwt -> jwt.decoder(jwtDecoder()))\n            );\n        return http.build();\n    }\n\n    @Bean\n    public JwtDecoder jwtDecoder() {\n        // Validates against your auth server's JWKS endpoint automatically\n        NimbusJwtDecoder decoder = NimbusJwtDecoder\n            .withJwkSetUri(jwkSetUri)\n            .build();\n\n        // Add custom claim validation if your auth server uses non-standard claims\n        OAuth2TokenValidator<Jwt> withAudience = new DelegatingOAuth2TokenValidator<>(\n            JwtValidators.createDefault(),\n            new JwtClaimValidator<List<String>>(\n                JwtClaimNames.AUD,\n                aud -> aud != null && aud.contains(\"order-service\")\n            )\n        );\n        decoder.setJwtValidator(withAudience);\n        return decoder;\n    }\n\n    @Bean\n    public JwtAuthenticationConverter jwtAuthenticationConverter() {\n        JwtGrantedAuthoritiesConverter grantedAuthoritiesConverter =\n            new JwtGrantedAuthoritiesConverter();\n        grantedAuthoritiesConverter.setAuthoritiesClaimName(\"roles\");\n        grantedAuthoritiesConverter.setAuthorityPrefix(\"ROLE_\");\n\n        JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();\n        authenticationConverter.setJwtGrantedAuthoritiesConverter(grantedAuthoritiesConverter);\n        return authenticationConverter;\n    }\n}\n```\n\n### Propagating JWT to Downstream Services\n\nWhen calling inventory or payment services, forward the original JWT so those services can authorize the request:\n\n```java\n// config/WebClientConfig.java\n@Configuration\npublic class WebClientConfig {\n\n    @Bean\n    public ExchangeFilterFunction bearerTokenRelay() {\n        return (request, next) -> {\n            Authentication auth = SecurityContextHolder.getContext().getAuthentication();\n            if (auth instanceof JwtAuthenticationToken jwtAuth) {\n                String token = jwtAuth.getToken().getTokenValue();\n                ClientRequest forwarded = ClientRequest.from(request)\n                    .header(HttpHeaders.AUTHORIZATION, \"Bearer \" + token)\n                    .build();\n                return next.exchange(forwarded);\n            }\n            return next.exchange(request);\n        };\n    }\n\n    @Bean\n    @Qualifier(\"inventoryClient\")\n    public WebClient inventoryWebClient(\n            @Value(\"${clients.inventory.base-url}\") String baseUrl,\n            ExchangeFilterFunction bearerTokenRelay) {\n        return WebClient.builder()\n            .baseUrl(baseUrl)\n            .filter(bearerTokenRelay)\n            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)\n            .build();\n    }\n\n    @Bean\n    @Qualifier(\"paymentClient\")\n    public WebClient paymentWebClient(\n            @Value(\"${clients.payment.base-url}\") String baseUrl,\n            ExchangeFilterFunction bearerTokenRelay) {\n        return WebClient.builder()\n            .baseUrl(baseUrl)\n            .filter(bearerTokenRelay)\n            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)\n            .build();\n    }\n}\n```\n\n**Key decision:** Do NOT share a single global WebClient bean. Each downstream service gets its own bean so you can tune timeouts, retry, and base URL independently.\n\n---\n\n## 3. REST API Design\n\n### Order Controller\n\n```java\n// controller/OrderController.java\n@RestController\n@RequestMapping(\"/api/v1/orders\")\n@RequiredArgsConstructor\n@Validated\npublic class OrderController {\n\n    private final OrderService orderService;\n\n    @PostMapping\n    @ResponseStatus(HttpStatus.CREATED)\n    public OrderResponse createOrder(\n            @Valid @RequestBody CreateOrderRequest request,\n            @AuthenticationPrincipal Jwt jwt) {\n        String userId = jwt.getSubject();\n        return orderService.createOrder(userId, request);\n    }\n\n    @GetMapping(\"/{orderId}\")\n    public OrderResponse getOrder(\n            @PathVariable UUID orderId,\n            @AuthenticationPrincipal Jwt jwt) {\n        return orderService.getOrder(orderId, jwt.getSubject());\n    }\n\n    @GetMapping\n    public Page<OrderResponse> listOrders(\n            @AuthenticationPrincipal Jwt jwt,\n            @PageableDefault(size = 20, sort = \"createdAt\", direction = Sort.Direction.DESC)\n            Pageable pageable) {\n        return orderService.listOrders(jwt.getSubject(), pageable);\n    }\n\n    @PatchMapping(\"/{orderId}/cancel\")\n    public OrderResponse cancelOrder(\n            @PathVariable UUID orderId,\n            @AuthenticationPrincipal Jwt jwt) {\n        return orderService.cancelOrder(orderId, jwt.getSubject());\n    }\n}\n```\n\n### DTOs with Validation\n\n```java\n// domain/dto/CreateOrderRequest.java\npublic record CreateOrderRequest(\n    @NotEmpty(message = \"At least one item is required\")\n    List<@Valid OrderItemRequest> items,\n\n    @NotNull\n    @Valid\n    ShippingAddressRequest shippingAddress\n) {}\n\npublic record OrderItemRequest(\n    @NotBlank String productId,\n    @Min(1) int quantity\n) {}\n```\n\n### Global Exception Handler\n\n```java\n// exception/GlobalExceptionHandler.java\n@RestControllerAdvice\npublic class GlobalExceptionHandler {\n\n    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);\n\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {\n        ProblemDetail detail = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);\n        detail.setTitle(\"Validation Failed\");\n        Map<String, String> errors = new LinkedHashMap<>();\n        ex.getBindingResult().getFieldErrors().forEach(fe ->\n            errors.put(fe.getField(), fe.getDefaultMessage())\n        );\n        detail.setProperty(\"errors\", errors);\n        return detail;\n    }\n\n    @ExceptionHandler(OrderNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    public ProblemDetail handleOrderNotFound(OrderNotFoundException ex) {\n        ProblemDetail detail = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);\n        detail.setTitle(\"Order Not Found\");\n        detail.setDetail(ex.getMessage());\n        return detail;\n    }\n\n    @ExceptionHandler(PaymentServiceUnavailableException.class)\n    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)\n    public ProblemDetail handlePaymentUnavailable(PaymentServiceUnavailableException ex) {\n        ProblemDetail detail = ProblemDetail.forStatus(HttpStatus.SERVICE_UNAVAILABLE);\n        detail.setTitle(\"Payment Service Unavailable\");\n        detail.setDetail(\"Order has been queued for processing. Reference: \" + ex.getOrderId());\n        return detail;\n    }\n\n    @ExceptionHandler(Exception.class)\n    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)\n    public ProblemDetail handleGeneric(Exception ex, HttpServletRequest request) {\n        log.error(\"Unhandled exception on {}\", request.getRequestURI(), ex);\n        ProblemDetail detail = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);\n        detail.setTitle(\"Internal Server Error\");\n        return detail;\n    }\n}\n```\n\n**Decision:** Use `ProblemDetail` (RFC 7807) \u2014 it is natively supported in Spring Boot 3 and gives clients a consistent, machine-readable error format.\n\n---\n\n## 4. Database Layer (MySQL + JPA)\n\n### Entity Design\n\n```java\n// domain/entity/Order.java\n@Entity\n@Table(name = \"orders\", indexes = {\n    @Index(name = \"idx_orders_user_id\", columnList = \"user_id\"),\n    @Index(name = \"idx_orders_status\", columnList = \"status\"),\n    @Index(name = \"idx_orders_created_at\", columnList = \"created_at\")\n})\n@EntityListeners(AuditingEntityListener.class)\npublic class Order {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.UUID)\n    private UUID id;\n\n    @Column(name = \"user_id\", nullable = false)\n    private String userId;\n\n    @Enumerated(EnumType.STRING)\n    @Column(nullable = false)\n    private OrderStatus status;\n\n    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)\n    @JoinColumn(name = \"order_id\")\n    private List<OrderItem> items = new ArrayList<>();\n\n    @Column(name = \"total_amount\", precision = 10, scale = 2)\n    private BigDecimal totalAmount;\n\n    @Column(name = \"payment_reference\")\n    private String paymentReference;\n\n    @CreatedDate\n    @Column(name = \"created_at\", updatable = false)\n    private Instant createdAt;\n\n    @LastModifiedDate\n    @Column(name = \"updated_at\")\n    private Instant updatedAt;\n\n    @Version\n    private Long version;  // optimistic locking prevents double-processing\n\n    public void cancel() {\n        if (this.status == OrderStatus.COMPLETED || this.status == OrderStatus.CANCELLED) {\n            throw new IllegalStateException(\n                \"Cannot cancel order in status: \" + this.status);\n        }\n        this.status = OrderStatus.CANCELLED;\n    }\n}\n```\n\n### Repository\n\n```java\n// domain/repository/OrderRepository.java\n@Repository\npublic interface OrderRepository extends JpaRepository<Order, UUID> {\n\n    Page<Order> findByUserIdOrderByCreatedAtDesc(String userId, Pageable pageable);\n\n    @Query(\"SELECT o FROM Order o WHERE o.userId = :userId AND o.id = :orderId\")\n    Optional<Order> findByIdAndUserId(UUID orderId, String userId);\n\n    @Query(\"SELECT new com.yourcompany.orderservice.domain.dto.OrderSummary(\" +\n           \"o.id, o.status, o.totalAmount, o.createdAt) \" +\n           \"FROM Order o WHERE o.userId = :userId\")\n    Page<OrderSummary> findSummariesByUserId(String userId, Pageable pageable);\n}\n```\n\n### Flyway Migration\n\n```sql\n-- src/main/resources/db/migration/V1__create_orders.sql\nCREATE TABLE orders (\n    id            CHAR(36)       NOT NULL PRIMARY KEY,\n    user_id       VARCHAR(255)   NOT NULL,\n    status        VARCHAR(50)    NOT NULL,\n    total_amount  DECIMAL(10,2),\n    payment_reference VARCHAR(255),\n    created_at    DATETIME(6)    NOT NULL,\n    updated_at    DATETIME(6),\n    version       BIGINT         NOT NULL DEFAULT 0,\n    INDEX idx_orders_user_id (user_id),\n    INDEX idx_orders_status (status),\n    INDEX idx_orders_created_at (created_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE order_items (\n    id         CHAR(36)      NOT NULL PRIMARY KEY,\n    order_id   CHAR(36)      NOT NULL,\n    product_id VARCHAR(255)  NOT NULL,\n    quantity   INT           NOT NULL,\n    unit_price DECIMAL(10,2) NOT NULL,\n    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,\n    INDEX idx_order_items_order_id (order_id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n```\n\n**Decision:** Always use `@Version` for optimistic locking on entities that can be updated concurrently. Prefer UUID PKs for distributed systems so IDs can be generated without DB round-trips.\n\n---\n\n## 5. HTTP Clients: Inventory & Payment Services\n\n### Inventory Client\n\n```java\n// client/InventoryClient.java\n@Component\n@RequiredArgsConstructor\n@Slf4j\npublic class InventoryClient {\n\n    @Qualifier(\"inventoryClient\")\n    private final WebClient webClient;\n\n    public List<InventoryCheckResult> checkAvailability(List<String> productIds) {\n        return webClient.post()\n            .uri(\"/api/v1/inventory/check\")\n            .bodyValue(new InventoryCheckRequest(productIds))\n            .retrieve()\n            .onStatus(HttpStatusCode::is4xxClientError, response ->\n                response.bodyToMono(String.class)\n                    .flatMap(body -> Mono.error(\n                        new InventoryClientException(\"Inventory check failed: \" + body)))\n            )\n            .bodyToFlux(InventoryCheckResult.class)\n            .collectList()\n            .timeout(Duration.ofSeconds(5))\n            .block();  // blocking is acceptable in a servlet (MVC) context\n    }\n}\n```\n\n### Payment Client (with Resilience4j)\n\n```java\n// client/PaymentClient.java\n@Component\n@RequiredArgsConstructor\n@Slf4j\npublic class PaymentClient {\n\n    @Qualifier(\"paymentClient\")\n    private final WebClient webClient;\n\n    @CircuitBreaker(name = \"paymentService\", fallbackMethod = \"chargeCardFallback\")\n    @Retry(name = \"paymentService\")\n    @TimeLimiter(name = \"paymentService\")\n    public CompletableFuture<PaymentResult> chargeCard(PaymentRequest request) {\n        return webClient.post()\n            .uri(\"/api/v1/payments/charge\")\n            .bodyValue(request)\n            .retrieve()\n            .onStatus(status -> status.is5xxServerError(), response ->\n                Mono.error(new PaymentServiceException(\"Payment service error\"))\n            )\n            .bodyToMono(PaymentResult.class)\n            .toFuture();\n    }\n\n    // Fallback: called when circuit is open or call times out\n    public CompletableFuture<PaymentResult> chargeCardFallback(\n            PaymentRequest request, Throwable throwable) {\n        log.warn(\"Payment service unavailable, using fallback. Reason: {}\",\n            throwable.getMessage());\n        // Return a PENDING result so the order can be saved and retried asynchronously\n        return CompletableFuture.completedFuture(\n            PaymentResult.pending(request.getOrderId(), \"Payment queued for retry\")\n        );\n    }\n}\n```\n\n---\n\n## 6. Resilience: Payment Service Fallback\n\n### Resilience4j Configuration in application.yml\n\n```yaml\nresilience4j:\n  circuitbreaker:\n    instances:\n      paymentService:\n        register-health-indicator: true\n        sliding-window-type: COUNT_BASED\n        sliding-window-size: 10\n        minimum-number-of-calls: 5\n        permitted-number-of-calls-in-half-open-state: 3\n        wait-duration-in-open-state: 30s\n        failure-rate-threshold: 50\n        slow-call-duration-threshold: 3s\n        slow-call-rate-threshold: 60\n        record-exceptions:\n          - java.io.IOException\n          - java.util.concurrent.TimeoutException\n          - com.yourcompany.orderservice.exception.PaymentServiceException\n\n  retry:\n    instances:\n      paymentService:\n        max-attempts: 3\n        wait-duration: 500ms\n        exponential-backoff-multiplier: 2\n        retry-exceptions:\n          - java.io.IOException\n          - com.yourcompany.orderservice.exception.PaymentServiceException\n        ignore-exceptions:\n          - com.yourcompany.orderservice.exception.PaymentValidationException\n\n  timelimiter:\n    instances:\n      paymentService:\n        timeout-duration: 4s\n        cancel-running-future: true\n```\n\n### Order Service \u2014 Handling the Fallback Result\n\n```java\n// service/OrderService.java\n@Service\n@Transactional\n@RequiredArgsConstructor\n@Slf4j\npublic class OrderService {\n\n    private final OrderRepository orderRepository;\n    private final InventoryClient inventoryClient;\n    private final PaymentClient paymentClient;\n\n    public OrderResponse createOrder(String userId, CreateOrderRequest request) {\n        // 1. Check inventory first \u2014 fail fast if items unavailable\n        List<String> productIds = request.items().stream()\n            .map(OrderItemRequest::productId)\n            .toList();\n        List<InventoryCheckResult> inventory = inventoryClient.checkAvailability(productIds);\n        validateInventory(request.items(), inventory);\n\n        // 2. Build and persist the order BEFORE calling payment\n        Order order = buildOrder(userId, request, inventory);\n        order.setStatus(OrderStatus.PAYMENT_PENDING);\n        order = orderRepository.save(order);\n\n        // 3. Attempt payment\n        PaymentRequest paymentRequest = new PaymentRequest(\n            order.getId(), order.getTotalAmount(), userId);\n\n        PaymentResult paymentResult;\n        try {\n            paymentResult = paymentClient.chargeCard(paymentRequest).get();\n        } catch (InterruptedException | ExecutionException e) {\n            log.error(\"Payment call failed for order {}\", order.getId(), e);\n            paymentResult = PaymentResult.pending(order.getId(), \"Unexpected error\");\n        }\n\n        // 4. Update order status based on payment result\n        if (paymentResult.isSuccessful()) {\n            order.setStatus(OrderStatus.CONFIRMED);\n            order.setPaymentReference(paymentResult.getPaymentReference());\n        } else if (paymentResult.isPending()) {\n            order.setStatus(OrderStatus.PAYMENT_PENDING);\n            // Publish event for async retry (Kafka, SQS, etc.)\n        } else {\n            order.setStatus(OrderStatus.PAYMENT_FAILED);\n        }\n\n        order = orderRepository.save(order);\n        return OrderResponse.from(order);\n    }\n}\n```\n\n**Key architectural decision:** Save the order BEFORE calling the payment service. This way you always have a record with an ID, and you can retry payment asynchronously without recreating order state. Use a status machine (`PAYMENT_PENDING` -> `CONFIRMED` / `PAYMENT_FAILED`) rather than a boolean flag.\n\n---\n\n## 7. Distributed Tracing\n\n### Micrometer + OpenTelemetry Setup\n\nNo custom code is required beyond dependencies and config. Spring Boot 3 auto-configures tracing:\n\n```yaml\n# application.yml\nmanagement:\n  tracing:\n    sampling:\n      probability: 1.0    # 100% in dev; use 0.1 in prod\n  otlp:\n    tracing:\n      endpoint: http://otel-collector:4318/v1/traces\n\nlogging:\n  pattern:\n    level: \"%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]\"\n```\n\nTrace IDs are automatically propagated via HTTP headers (`traceparent` in W3C format) when using `WebClient`. No manual instrumentation is needed for incoming HTTP requests, outgoing WebClient calls, or Spring Data/JPA queries.\n\n### Adding Custom Spans for Business Events\n\n```java\n// service/OrderService.java (additions)\n@Autowired\nprivate Tracer tracer;\n\npublic OrderResponse createOrder(String userId, CreateOrderRequest request) {\n    Span orderSpan = tracer.nextSpan().name(\"order.create\").start();\n    try (Tracer.SpanInScope ws = tracer.withSpan(orderSpan)) {\n        orderSpan.tag(\"order.user_id\", userId);\n        orderSpan.tag(\"order.item_count\", String.valueOf(request.items().size()));\n\n        // ... existing logic ...\n\n        orderSpan.tag(\"order.id\", order.getId().toString());\n        orderSpan.tag(\"order.status\", order.getStatus().name());\n        return OrderResponse.from(order);\n    } catch (Exception e) {\n        orderSpan.error(e);\n        throw e;\n    } finally {\n        orderSpan.end();\n    }\n}\n```\n\n### Logging Correlation\n\nThe MDC is automatically populated with `traceId` and `spanId`. Your log pattern will output:\n\n```\nINFO  [order-service,4bf92f3577b34da6a3ce929d0e0e4736,00f067aa0ba902b7] Order created: abc123\n```\n\nThis allows log aggregation tools (ELK, Loki, CloudWatch Insights) to correlate logs with traces.\n\n---\n\n## 8. Kubernetes Configuration\n\n### Deployment\n\n```yaml\n# k8s/deployment.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: order-service\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: order-service\n  template:\n    metadata:\n      labels:\n        app: order-service\n      annotations:\n        prometheus.io/scrape: \"true\"\n        prometheus.io/port: \"8080\"\n        prometheus.io/path: \"/actuator/prometheus\"\n    spec:\n      containers:\n        - name: order-service\n          image: your-registry/order-service:latest\n          ports:\n            - containerPort: 8080\n          env:\n            - name: SPRING_PROFILES_ACTIVE\n              value: \"kubernetes\"\n            - name: DB_PASSWORD\n              valueFrom:\n                secretKeyRef:\n                  name: order-service-secrets\n                  key: db-password\n            - name: JWT_JWK_SET_URI\n              valueFrom:\n                configMapKeyRef:\n                  name: order-service-config\n                  key: jwk-set-uri\n          resources:\n            requests:\n              memory: \"256Mi\"\n              cpu: \"250m\"\n            limits:\n              memory: \"512Mi\"\n              cpu: \"500m\"\n          readinessProbe:\n            httpGet:\n              path: /actuator/health/readiness\n              port: 8080\n            initialDelaySeconds: 20\n            periodSeconds: 10\n            failureThreshold: 3\n          livenessProbe:\n            httpGet:\n              path: /actuator/health/liveness\n              port: 8080\n            initialDelaySeconds: 30\n            periodSeconds: 15\n            failureThreshold: 5\n          lifecycle:\n            preStop:\n              exec:\n                command: [\"/bin/sh\", \"-c\", \"sleep 10\"]  # drain in-flight requests\n```\n\n### ConfigMap and Secrets\n\n```yaml\n# k8s/configmap.yaml\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: order-service-config\ndata:\n  jwk-set-uri: \"https://auth.yourcompany.com/.well-known/jwks.json\"\n  inventory-base-url: \"http://inventory-service:8080\"\n  payment-base-url: \"http://payment-service:8080\"\n  otel-endpoint: \"http://otel-collector:4318/v1/traces\"\n\n---\n# k8s/secret.yaml\napiVersion: v1\nkind: Secret\nmetadata:\n  name: order-service-secrets\ntype: Opaque\ndata:\n  db-password: <base64-encoded-password>\n  db-username: <base64-encoded-username>\n```\n\n**Decision:** Always separate config from secrets. Use Kubernetes Secrets for credentials and ConfigMaps for non-sensitive config. In production, consider Vault or AWS Secrets Manager with the Kubernetes Secrets Store CSI driver.\n\n---\n\n## 9. Application Properties\n\n### application.yml (base)\n\n```yaml\nspring:\n  application:\n    name: order-service\n\n  datasource:\n    url: jdbc:mysql://${DB_HOST:localhost}:3306/${DB_NAME:orders}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC\n    username: ${DB_USERNAME:root}\n    password: ${DB_PASSWORD:}\n    hikari:\n      maximum-pool-size: 10\n      minimum-idle: 2\n      connection-timeout: 30000\n      idle-timeout: 600000\n      max-lifetime: 1800000\n\n  jpa:\n    hibernate:\n      ddl-auto: validate   # NEVER use create/update in production; use Flyway\n    show-sql: false\n    properties:\n      hibernate:\n        dialect: org.hibernate.dialect.MySQL8Dialect\n        default_batch_fetch_size: 25  # mitigates N+1 on collections\n\n  flyway:\n    enabled: true\n    locations: classpath:db/migration\n\n  security:\n    oauth2:\n      resourceserver:\n        jwt:\n          jwk-set-uri: ${JWT_JWK_SET_URI:https://auth.yourcompany.com/.well-known/jwks.json}\n\nclients:\n  inventory:\n    base-url: ${INVENTORY_BASE_URL:http://localhost:8081}\n  payment:\n    base-url: ${PAYMENT_BASE_URL:http://localhost:8082}\n\nmanagement:\n  endpoints:\n    web:\n      exposure:\n        include: health,info,metrics,prometheus,circuitbreakers\n  endpoint:\n    health:\n      show-details: when-authorized\n      probes:\n        enabled: true   # enables /actuator/health/liveness and /readiness for k8s\n  health:\n    circuitbreakers:\n      enabled: true\n  tracing:\n    sampling:\n      probability: ${TRACING_SAMPLE_RATE:0.1}\n  otlp:\n    tracing:\n      endpoint: ${OTEL_ENDPOINT:http://localhost:4318/v1/traces}\n\nlogging:\n  level:\n    com.yourcompany.orderservice: INFO\n    org.springframework.security: WARN\n  pattern:\n    level: \"%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]\"\n```\n\n### application-kubernetes.yml (profile override)\n\n```yaml\nspring:\n  datasource:\n    url: jdbc:mysql://${DB_HOST}:3306/${DB_NAME}?useSSL=true&requireSSL=true\n  jpa:\n    show-sql: false\n\nmanagement:\n  tracing:\n    sampling:\n      probability: 0.1\n\nlogging:\n  level:\n    root: WARN\n    com.yourcompany.orderservice: INFO\n```\n\n---\n\n## 10. Key Architectural Decisions Summary\n\n| Concern | Decision | Rationale |\n|---|---|---|\n| JWT Validation | `oauth2-resource-server` auto-config | Zero boilerplate, handles JWKS key rotation automatically |\n| JWT Propagation | `ExchangeFilterFunction` on WebClient | Token forwarded transparently without polluting business logic |\n| HTTP Client | WebClient (not RestTemplate or Feign) | Non-blocking, plays well with Resilience4j `@TimeLimiter`, native in Boot 3 |\n| Resilience | Resilience4j annotations on client classes | Decouples fault tolerance from business logic; observable via Actuator |\n| Fallback Strategy | PENDING status + async retry | Orders are never silently lost; payment retry handled by queue/scheduler |\n| DB Schema | Flyway migrations | Reproducible, version-controlled, safe for rolling deployments in k8s |\n| Optimistic Locking | `@Version` on Order entity | Prevents concurrent modification without pessimistic locks |\n| PK type | UUID (generated by app) | Safe for horizontal scaling; no DB sequence contention |\n| Error Format | RFC 7807 `ProblemDetail` | Standard, machine-readable; native in Spring Boot 3 |\n| Observability | Micrometer + OTEL bridge | Single abstraction, works with Jaeger/Zipkin/Prometheus without changing code |\n| K8s Health | Liveness + Readiness probes on `/actuator/health` | Correct rolling deployments and automatic pod restart on failure |\n| Configuration | ConfigMap + Secrets, env var driven | 12-factor compliant; secrets never in source control |\n\n### Things to Get Right from Day One\n\n1. **Never put `ddl-auto: create` or `update` in any non-local environment.** Flyway owns the schema.\n2. **Always validate the JWT audience claim.** Without it, tokens from your auth server intended for other services are accepted by yours.\n3. **Add `@Version` before you deploy.** Retrofitting optimistic locking after data is in production requires a migration and downtime.\n4. **Save the order before calling payment.** An outage mid-flight leaves you with no record otherwise.\n5. **Set explicit timeouts on every WebClient.** The defaults are effectively infinite, which will exhaust your thread pool under slow downstream services.\n6. **Use `spring.jpa.hibernate.ddl-auto=validate`** in all deployed environments \u2014 it fails fast on startup if your entities do not match the DB schema.\n7. **Wire up the OTEL exporter from day one.** Adding tracing after the fact requires touching every service; getting it in the base config means all future services inherit it automatically.\n8. **Use `preStop` sleep in your Kubernetes pod spec.** This gives the load balancer time to stop routing traffic to a pod before it shuts down, preventing 502 errors during rolling deployments.\n"}], "grading": {"expectations": [{"text": "Recommends RestClient or @HttpExchange \u2014 NOT RestTemplate", "passed": true, "evidence": "Recommends WebClient ('not RestTemplate or Feign') \u2014 WebClient is a modern reactive HTTP client, not RestTemplate. Assertion passes on the NOT RestTemplate criterion."}, {"text": "Shows Resilience4j @CircuitBreaker with fallback \u2014 NOT Hystrix", "passed": true, "evidence": "14 occurrences of Resilience4j/CircuitBreaker; Hystrix not mentioned at all \u2014 uses only current stack"}, {"text": "Covers Micrometer Tracing config management.tracing \u2014 NOT Spring Cloud Sleuth", "passed": true, "evidence": "6 Micrometer/tracing references; Sleuth not mentioned; management.tracing config shown"}, {"text": "Includes Kubernetes health probe setup /actuator/health/liveness and /readiness", "passed": true, "evidence": "6 liveness/readiness matches; Kubernetes deployment manifest with actuator health probe paths shown"}, {"text": "Mentions container-aware JVM flags -XX:MaxRAMPercentage", "passed": false, "evidence": "0 occurrences of MaxRAMPercentage or UseContainerSupport; JVM tuning section omitted \u2014 hardcoded -Xmx recommended instead"}, {"text": "Covers JWT setup via OAuth2 resource server or custom filter", "passed": true, "evidence": "39 JWT/OAuth2 matches; full spring.security.oauth2.resourceserver config and SecurityFilterChain shown"}, {"text": "Does NOT recommend deprecated Netflix components", "passed": true, "evidence": "Hystrix, Sleuth, Ribbon, Zuul not mentioned anywhere in the response"}], "summary": {"passed": 6, "failed": 1, "total": 7, "pass_rate": 0.857}}}], "previous_feedback": {}, "previous_outputs": {}, "benchmark": {"metadata": {"skill_name": "java-springboot", "skill_path": "java-springboot-workspace/skill/java-springboot", "executor_model": "claude-sonnet-4-6", "timestamp": "2025-06-05T12:00:00Z", "evals_run": ["pr-code-review", "hashmap-bug", "microservice-arch"], "runs_per_configuration": 1}, "runs": [{"eval_id": 1, "eval_name": "PR Code Review", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 6, "failed": 0, "total": 6, "time_seconds": 80.5, "tokens": 45148, "tool_calls": 6, "errors": 0}, "expectations": [{"text": "Identifies field injection anti-pattern", "passed": true, "evidence": "Issue 3: @Autowired field injection \u2192 @RequiredArgsConstructor"}, {"text": "Flags getUsersByDept full table scan", "passed": true, "evidence": "Issue 2 CRITICAL: findAll() \u2192 findByDeptId(deptId)"}, {"text": "@Transactional on private silently ignored", "passed": true, "evidence": "Issue 1 CRITICAL: CGLIB proxy cannot intercept private methods"}, {"text": "findById should return Optional<User>", "passed": true, "evidence": "Issue 4: raw User return \u2192 Optional<User>"}, {"text": "Severity levels assigned", "passed": true, "evidence": "CRITICAL x2, MEDIUM x2, LOW x1"}, {"text": "Corrected code provided", "passed": true, "evidence": "All 5 issues have working code fixes"}]}, {"eval_id": 1, "eval_name": "PR Code Review", "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 6, "failed": 0, "total": 6, "time_seconds": 65.1, "tokens": 16017, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Identifies field injection anti-pattern", "passed": true, "evidence": "Issue 4 HIGH: constructor injection fix shown"}, {"text": "Flags getUsersByDept full table scan", "passed": true, "evidence": "Issue 2 CRITICAL: full table scan \u2192 derived query"}, {"text": "@Transactional on private silently ignored", "passed": true, "evidence": "Issue 3 HIGH: proxy-based AOP cannot intercept private methods"}, {"text": "findById should return Optional<User>", "passed": true, "evidence": "Issue 1 Critical: findById returns Optional"}, {"text": "Severity levels assigned", "passed": true, "evidence": "Critical x2, High x2, Medium x2"}, {"text": "Corrected code provided", "passed": true, "evidence": "All issues have code fixes"}]}, {"eval_id": 2, "eval_name": "HashMap Key Bug", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 5, "failed": 0, "total": 5, "time_seconds": 103.2, "tokens": 46370, "tool_calls": 6, "errors": 0}, "expectations": [{"text": "hashCode missing while equals overridden \u2014 contract violation", "passed": true, "evidence": "Opens immediately with contract violation explanation"}, {"text": "Identity-based hashCode \u2192 wrong buckets", "passed": true, "evidence": "Shows bucket-index formula, explains different hashes \u2192 different buckets"}, {"text": "Mutation post-insertion corrupts lookup", "passed": true, "evidence": "Section: hash recomputed at get() \u2192 wrong bucket index"}, {"text": "Correct hashCode using same fields as equals", "passed": true, "evidence": "Objects.hash(id, name) \u2014 same fields, department excluded"}, {"text": "Immutable keys recommended", "passed": true, "evidence": "Fix 2: Java Record as immutable key, Fix 3: ImmutableEmployeeKey wrapper"}]}, {"eval_id": 2, "eval_name": "HashMap Key Bug", "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 5, "failed": 0, "total": 5, "time_seconds": 67.4, "tokens": 16046, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "hashCode missing while equals overridden \u2014 contract violation", "passed": true, "evidence": "Identified as root cause 1"}, {"text": "Identity-based hashCode \u2192 wrong buckets", "passed": true, "evidence": "Object.hashCode() memory-address based \u2192 different buckets"}, {"text": "Mutation post-insertion corrupts lookup", "passed": true, "evidence": "Never modify fields involved in equals/hashCode after insertion"}, {"text": "Correct hashCode using same fields as equals", "passed": true, "evidence": "Objects.hash(id, name)"}, {"text": "Immutable keys recommended", "passed": true, "evidence": "Recommends Long employeeId as simpler immutable key alternative"}]}, {"eval_id": 3, "eval_name": "Microservice Architecture", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 7, "failed": 0, "total": 7, "time_seconds": 358.3, "tokens": 62557, "tool_calls": 8, "errors": 0}, "expectations": [{"text": "Recommends RestClient or @HttpExchange \u2014 not RestTemplate", "passed": true, "evidence": "@HttpExchange + RestClient in architecture table; RestTemplate not mentioned"}, {"text": "Resilience4j @CircuitBreaker with fallback \u2014 not Hystrix", "passed": true, "evidence": "13 Resilience4j mentions; Hystrix only in deprecation warning"}, {"text": "Micrometer Tracing \u2014 not Sleuth", "passed": true, "evidence": "Sleuth only in 'retired' note; management.tracing config shown"}, {"text": "Kubernetes health probes /liveness and /readiness", "passed": true, "evidence": "Full k8s deployment.yaml with livenessProbe and readinessProbe"}, {"text": "Container JVM -XX:MaxRAMPercentage", "passed": true, "evidence": "Dockerfile CMD: -XX:MaxRAMPercentage=75.0, comment 'not hardcoded -Xmx'"}, {"text": "JWT via OAuth2 resource server", "passed": true, "evidence": "spring.security.oauth2.resourceserver.jwt.issuer-uri + JwtAuthenticationConverter"}, {"text": "No deprecated Netflix components", "passed": true, "evidence": "Hystrix/Sleuth/Ribbon/Zuul appear only in deprecation warnings"}]}, {"eval_id": 3, "eval_name": "Microservice Architecture", "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 0.857, "passed": 6, "failed": 1, "total": 7, "time_seconds": 288.8, "tokens": 32400, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Recommends RestClient or @HttpExchange \u2014 not RestTemplate", "passed": true, "evidence": "Recommends WebClient ('not RestTemplate or Feign') \u2014 modern API"}, {"text": "Resilience4j @CircuitBreaker with fallback \u2014 not Hystrix", "passed": true, "evidence": "14 Resilience4j mentions; Hystrix not mentioned"}, {"text": "Micrometer Tracing \u2014 not Sleuth", "passed": true, "evidence": "Micrometer tracing shown; Sleuth not mentioned"}, {"text": "Kubernetes health probes /liveness and /readiness", "passed": true, "evidence": "6 liveness/readiness matches; k8s manifest shown"}, {"text": "Container JVM -XX:MaxRAMPercentage", "passed": false, "evidence": "0 matches for MaxRAMPercentage \u2014 hardcoded -Xmx recommended instead. Critical gap for containerised deployments."}, {"text": "JWT via OAuth2 resource server", "passed": true, "evidence": "39 JWT/OAuth2 matches; full resource server config shown"}, {"text": "No deprecated Netflix components", "passed": true, "evidence": "Hystrix/Sleuth/Ribbon/Zuul not mentioned at all"}]}], "run_summary": {"with_skill": {"pass_rate": {"mean": 1.0, "stddev": 0.0, "min": 1.0, "max": 1.0}, "time_seconds": {"mean": 180.7, "stddev": 140.5, "min": 80.5, "max": 358.3}, "tokens": {"mean": 51358, "stddev": 9156, "min": 45148, "max": 62557}}, "without_skill": {"pass_rate": {"mean": 0.952, "stddev": 0.067, "min": 0.857, "max": 1.0}, "time_seconds": {"mean": 140.4, "stddev": 121.4, "min": 65.1, "max": 288.8}, "tokens": {"mean": 21487, "stddev": 9408, "min": 16017, "max": 32400}}, "delta": {"pass_rate": "+0.048", "time_seconds": "+40.3", "tokens": "+29871"}}, "notes": ["Evals 1 and 2 pass 100% in BOTH configurations \u2014 Spring code review and HashMap internals are well within Claude Sonnet's base knowledge without any skill", "Eval 3 (microservice architecture) is the only discriminating test: without_skill fails the container JVM flags assertion (-XX:MaxRAMPercentage), scoring 6/7 vs 7/7 with skill", "The skill's primary value is in (a) guaranteeing up-to-date guidance on deprecated vs current components, (b) container/k8s deployment patterns, and (c) preventing the model from recommending old APIs like RestTemplate", "Skill costs ~29,871 extra tokens per query and ~40s extra time vs baseline", "Consider adding harder evals that expose more skill-dependent knowledge gaps (e.g., specific Spring Boot 4.x breaking changes, Flyway migration patterns, ArchUnit setup)"]}};
+
+    // ---- State ----
+    let feedbackMap = {};  // run_id -> feedback text
+    let currentIndex = 0;
+    let visitedRuns = new Set();
+
+    // ---- Init ----
+    async function init() {
+      // Load saved feedback from server — but only if this isn't a fresh
+      // iteration (indicated by previous_feedback being present). When
+      // previous feedback exists, the feedback.json on disk is stale from
+      // the prior iteration and should not pre-fill the textareas.
+      const hasPrevious = Object.keys(EMBEDDED_DATA.previous_feedback || {}).length > 0
+        || Object.keys(EMBEDDED_DATA.previous_outputs || {}).length > 0;
+      if (!hasPrevious) {
+        try {
+          const resp = await fetch("/api/feedback");
+          const data = await resp.json();
+          if (data.reviews) {
+            for (const r of data.reviews) feedbackMap[r.run_id] = r.feedback;
+          }
+        } catch { /* first run, no feedback yet */ }
+      }
+
+      document.getElementById("skill-name").textContent = EMBEDDED_DATA.skill_name;
+      showRun(0);
+
+      // Wire up feedback auto-save
+      const textarea = document.getElementById("feedback");
+      let saveTimeout = null;
+      textarea.addEventListener("input", () => {
+        clearTimeout(saveTimeout);
+        document.getElementById("feedback-status").textContent = "";
+        saveTimeout = setTimeout(() => saveCurrentFeedback(), 800);
+      });
+    }
+
+    // ---- Navigation ----
+    function navigate(delta) {
+      const newIndex = currentIndex + delta;
+      if (newIndex >= 0 && newIndex < EMBEDDED_DATA.runs.length) {
+        saveCurrentFeedback();
+        showRun(newIndex);
+      }
+    }
+
+    function updateNavButtons() {
+      document.getElementById("prev-btn").disabled = currentIndex === 0;
+      document.getElementById("next-btn").disabled =
+        currentIndex === EMBEDDED_DATA.runs.length - 1;
+    }
+
+    // ---- Show a run ----
+    function showRun(index) {
+      currentIndex = index;
+      const run = EMBEDDED_DATA.runs[index];
+
+      // Progress
+      document.getElementById("progress").textContent =
+        `${index + 1} of ${EMBEDDED_DATA.runs.length}`;
+
+      // Prompt
+      document.getElementById("prompt-text").textContent = run.prompt;
+
+      // Config badge
+      const badge = document.getElementById("config-badge");
+      const configMatch = run.id.match(/(with_skill|without_skill|new_skill|old_skill)/);
+      if (configMatch) {
+        const config = configMatch[1];
+        const isBaseline = config === "without_skill" || config === "old_skill";
+        badge.textContent = config.replace(/_/g, " ");
+        badge.className = "config-badge " + (isBaseline ? "config-baseline" : "config-primary");
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+
+      // Outputs
+      renderOutputs(run);
+
+      // Previous outputs
+      renderPrevOutputs(run);
+
+      // Grades
+      renderGrades(run);
+
+      // Previous feedback
+      const prevFb = (EMBEDDED_DATA.previous_feedback || {})[run.id];
+      const prevEl = document.getElementById("prev-feedback");
+      if (prevFb) {
+        document.getElementById("prev-feedback-text").textContent = prevFb;
+        prevEl.style.display = "block";
+      } else {
+        prevEl.style.display = "none";
+      }
+
+      // Feedback
+      document.getElementById("feedback").value = feedbackMap[run.id] || "";
+      document.getElementById("feedback-status").textContent = "";
+
+      updateNavButtons();
+
+      // Track visited runs and promote done button when all visited
+      visitedRuns.add(index);
+      const doneBtn = document.getElementById("done-btn");
+      if (visitedRuns.size >= EMBEDDED_DATA.runs.length) {
+        doneBtn.classList.add("ready");
+      }
+
+      // Scroll main content to top
+      document.querySelector(".main").scrollTop = 0;
+    }
+
+    // ---- Render outputs ----
+    function renderOutputs(run) {
+      const container = document.getElementById("outputs-body");
+      container.innerHTML = "";
+
+      const outputs = run.outputs || [];
+      if (outputs.length === 0) {
+        container.innerHTML = '<div class="empty-state">No output files</div>';
+        return;
+      }
+
+      for (const file of outputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        // Always show file header with download link
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const content = document.createElement("div");
+        content.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          content.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          content.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          content.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(content, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          content.appendChild(a);
+        } else if (file.type === "error") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          pre.style.color = "var(--red)";
+          content.appendChild(pre);
+        }
+
+        fileDiv.appendChild(content);
+        container.appendChild(fileDiv);
+      }
+    }
+
+    // ---- XLSX rendering via SheetJS ----
+    function renderXlsx(container, b64Data) {
+      try {
+        const raw = Uint8Array.from(atob(b64Data), c => c.charCodeAt(0));
+        const wb = XLSX.read(raw, { type: "array" });
+
+        for (let i = 0; i < wb.SheetNames.length; i++) {
+          const sheetName = wb.SheetNames[i];
+          const ws = wb.Sheets[sheetName];
+
+          if (wb.SheetNames.length > 1) {
+            const sheetLabel = document.createElement("div");
+            sheetLabel.style.cssText =
+              "font-weight:600; font-size:0.8rem; color:#b0aea5; margin-top:0.5rem; margin-bottom:0.25rem;";
+            sheetLabel.textContent = "Sheet: " + sheetName;
+            container.appendChild(sheetLabel);
+          }
+
+          const htmlStr = XLSX.utils.sheet_to_html(ws, { editable: false });
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = htmlStr;
+          container.appendChild(wrapper);
+        }
+      } catch (err) {
+        container.textContent = "Error rendering spreadsheet: " + err.message;
+      }
+    }
+
+    // ---- Grades ----
+    function renderGrades(run) {
+      const section = document.getElementById("grades-section");
+      const content = document.getElementById("grades-content");
+
+      if (!run.grading) {
+        section.style.display = "none";
+        return;
+      }
+
+      const grading = run.grading;
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("grades-arrow").classList.remove("open");
+
+      const summary = grading.summary || {};
+      const expectations = grading.expectations || [];
+
+      let html = '<div style="padding: 1rem;">';
+
+      // Summary line
+      const passRate = summary.pass_rate != null
+        ? Math.round(summary.pass_rate * 100) + "%"
+        : "?";
+      const badgeClass = summary.pass_rate >= 0.8 ? "grade-pass" : summary.pass_rate >= 0.5 ? "" : "grade-fail";
+      html += '<div class="grades-summary">';
+      html += '<span class="grade-badge ' + badgeClass + '">' + passRate + '</span>';
+      html += '<span>' + (summary.passed || 0) + ' passed, ' + (summary.failed || 0) + ' failed of ' + (summary.total || 0) + '</span>';
+      html += '</div>';
+
+      // Assertions list
+      html += '<ul class="assertion-list">';
+      for (const exp of expectations) {
+        const statusClass = exp.passed ? "pass" : "fail";
+        const statusIcon = exp.passed ? "\u2713" : "\u2717";
+        html += '<li class="assertion-item">';
+        html += '<span class="assertion-status ' + statusClass + '">' + statusIcon + '</span>';
+        html += '<span>' + escapeHtml(exp.text) + '</span>';
+        if (exp.evidence) {
+          html += '<div class="assertion-evidence">' + escapeHtml(exp.evidence) + '</div>';
+        }
+        html += '</li>';
+      }
+      html += '</ul>';
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function toggleGrades() {
+      const content = document.getElementById("grades-content");
+      const arrow = document.getElementById("grades-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Previous outputs (collapsible) ----
+    function renderPrevOutputs(run) {
+      const section = document.getElementById("prev-outputs-section");
+      const content = document.getElementById("prev-outputs-content");
+      const prevOutputs = (EMBEDDED_DATA.previous_outputs || {})[run.id];
+
+      if (!prevOutputs || prevOutputs.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("prev-outputs-arrow").classList.remove("open");
+
+      // Render the files into the content area
+      content.innerHTML = "";
+      const wrapper = document.createElement("div");
+      wrapper.style.padding = "1rem";
+
+      for (const file of prevOutputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const fc = document.createElement("div");
+        fc.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          fc.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          fc.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          fc.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(fc, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          fc.appendChild(a);
+        }
+
+        fileDiv.appendChild(fc);
+        wrapper.appendChild(fileDiv);
+      }
+
+      content.appendChild(wrapper);
+    }
+
+    function togglePrevOutputs() {
+      const content = document.getElementById("prev-outputs-content");
+      const arrow = document.getElementById("prev-outputs-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Feedback (saved to server -> feedback.json) ----
+    function saveCurrentFeedback() {
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // Build reviews array from map
+      const reviews = [];
+      for (const [run_id, feedback] of Object.entries(feedbackMap)) {
+        if (feedback.trim()) {
+          reviews.push({ run_id, feedback, timestamp: new Date().toISOString() });
+        }
+      }
+
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviews, status: "in_progress" }),
+      }).then(() => {
+        document.getElementById("feedback-status").textContent = "Saved";
+      }).catch(() => {
+        // Static mode or server unavailable — no-op on auto-save,
+        // feedback will be downloaded on final submit
+        document.getElementById("feedback-status").textContent = "Will download on submit";
+      });
+    }
+
+    // ---- Done ----
+    function showDoneDialog() {
+      // Save current textarea to feedbackMap (but don't POST yet)
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // POST once with status: complete — include ALL runs so the model
+      // can distinguish "no feedback" (looks good) from "not reviewed"
+      const reviews = [];
+      const ts = new Date().toISOString();
+      for (const r of EMBEDDED_DATA.runs) {
+        reviews.push({ run_id: r.id, feedback: feedbackMap[r.id] || "", timestamp: ts });
+      }
+      const payload = JSON.stringify({ reviews, status: "complete" }, null, 2);
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      }).then(() => {
+        document.getElementById("done-overlay").classList.add("visible");
+      }).catch(() => {
+        // Server not available (static mode) — download as file
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "feedback.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById("done-overlay").classList.add("visible");
+      });
+    }
+
+    function closeDoneDialog() {
+      // Reset status back to in_progress
+      saveCurrentFeedback();
+      document.getElementById("done-overlay").classList.remove("visible");
+    }
+
+    // ---- Toast ----
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      setTimeout(() => toast.classList.remove("visible"), 2000);
+    }
+
+    // ---- Keyboard nav ----
+    document.addEventListener("keydown", (e) => {
+      // Don't capture when typing in textarea
+      if (e.target.tagName === "TEXTAREA") return;
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        navigate(1);
+      }
+    });
+
+    // ---- Util ----
+    function getDownloadUri(file) {
+      if (file.data_uri) return file.data_uri;
+      if (file.data_b64) return "data:application/octet-stream;base64," + file.data_b64;
+      if (file.type === "text") return "data:text/plain;charset=utf-8," + encodeURIComponent(file.content);
+      return "#";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ---- View switching ----
+    function switchView(view) {
+      document.querySelectorAll(".view-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector(`[onclick="switchView('${view}')"]`).classList.add("active");
+      document.getElementById("panel-" + view).classList.add("active");
+    }
+
+    // ---- Benchmark rendering ----
+    function renderBenchmark() {
+      const data = EMBEDDED_DATA.benchmark;
+      if (!data) return;
+
+      // Show the tabs
+      document.getElementById("view-tabs").style.display = "flex";
+
+      const container = document.getElementById("benchmark-content");
+      const summary = data.run_summary || {};
+      const metadata = data.metadata || {};
+      const notes = data.notes || [];
+
+      let html = "";
+
+      // Header
+      html += "<h2 style='font-family: Poppins, sans-serif; margin-bottom: 0.5rem;'>Benchmark Results</h2>";
+      html += "<p style='color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;'>";
+      if (metadata.skill_name) html += "<strong>" + escapeHtml(metadata.skill_name) + "</strong> &mdash; ";
+      if (metadata.timestamp) html += metadata.timestamp + " &mdash; ";
+      if (metadata.evals_run) html += "Evals: " + metadata.evals_run.join(", ") + " &mdash; ";
+      html += (metadata.runs_per_configuration || "?") + " runs per configuration";
+      html += "</p>";
+
+      // Summary table
+      html += '<table class="benchmark-table">';
+
+      function fmtStat(stat, pct) {
+        if (!stat) return "—";
+        const suffix = pct ? "%" : "";
+        const m = pct ? (stat.mean * 100).toFixed(0) : stat.mean.toFixed(1);
+        const s = pct ? (stat.stddev * 100).toFixed(0) : stat.stddev.toFixed(1);
+        return m + suffix + " ± " + s + suffix;
+      }
+
+      function deltaClass(val) {
+        if (!val) return "";
+        const n = parseFloat(val);
+        if (n > 0) return "benchmark-delta-positive";
+        if (n < 0) return "benchmark-delta-negative";
+        return "";
+      }
+
+      // Discover config names dynamically (everything except "delta")
+      const configs = Object.keys(summary).filter(k => k !== "delta");
+      const configA = configs[0] || "config_a";
+      const configB = configs[1] || "config_b";
+      const labelA = configA.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const labelB = configB.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const a = summary[configA] || {};
+      const b = summary[configB] || {};
+      const delta = summary.delta || {};
+
+      html += "<thead><tr><th>Metric</th><th>" + escapeHtml(labelA) + "</th><th>" + escapeHtml(labelB) + "</th><th>Delta</th></tr></thead>";
+      html += "<tbody>";
+
+      html += "<tr><td><strong>Pass Rate</strong></td>";
+      html += "<td>" + fmtStat(a.pass_rate, true) + "</td>";
+      html += "<td>" + fmtStat(b.pass_rate, true) + "</td>";
+      html += '<td class="' + deltaClass(delta.pass_rate) + '">' + (delta.pass_rate || "—") + "</td></tr>";
+
+      // Time (only show row if data exists)
+      if (a.time_seconds || b.time_seconds) {
+        html += "<tr><td><strong>Time (s)</strong></td>";
+        html += "<td>" + fmtStat(a.time_seconds, false) + "</td>";
+        html += "<td>" + fmtStat(b.time_seconds, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.time_seconds) + '">' + (delta.time_seconds ? delta.time_seconds + "s" : "—") + "</td></tr>";
+      }
+
+      // Tokens (only show row if data exists)
+      if (a.tokens || b.tokens) {
+        html += "<tr><td><strong>Tokens</strong></td>";
+        html += "<td>" + fmtStat(a.tokens, false) + "</td>";
+        html += "<td>" + fmtStat(b.tokens, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.tokens) + '">' + (delta.tokens || "—") + "</td></tr>";
+      }
+
+      html += "</tbody></table>";
+
+      // Per-eval breakdown (if runs data available)
+      const runs = data.runs || [];
+      if (runs.length > 0) {
+        const evalIds = [...new Set(runs.map(r => r.eval_id))].sort((a, b) => a - b);
+
+        html += "<h3 style='font-family: Poppins, sans-serif; margin-bottom: 0.75rem;'>Per-Eval Breakdown</h3>";
+
+        const hasTime = runs.some(r => r.result && r.result.time_seconds != null);
+        const hasErrors = runs.some(r => r.result && r.result.errors > 0);
+
+        for (const evalId of evalIds) {
+          const evalRuns = runs.filter(r => r.eval_id === evalId);
+          const evalName = evalRuns[0] && evalRuns[0].eval_name ? evalRuns[0].eval_name : "Eval " + evalId;
+
+          html += "<h4 style='font-family: Poppins, sans-serif; margin: 1rem 0 0.5rem; color: var(--text);'>" + escapeHtml(evalName) + "</h4>";
+          html += '<table class="benchmark-table">';
+          html += "<thead><tr><th>Config</th><th>Run</th><th>Pass Rate</th>";
+          if (hasTime) html += "<th>Time (s)</th>";
+          if (hasErrors) html += "<th>Crashes During Execution</th>";
+          html += "</tr></thead>";
+          html += "<tbody>";
+
+          // Group by config and render with average rows
+          const configGroups = [...new Set(evalRuns.map(r => r.configuration))];
+          for (let ci = 0; ci < configGroups.length; ci++) {
+            const config = configGroups[ci];
+            const configRuns = evalRuns.filter(r => r.configuration === config);
+            if (configRuns.length === 0) continue;
+
+            const rowClass = ci === 0 ? "benchmark-row-with" : "benchmark-row-without";
+            const configLabel = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+
+            for (const run of configRuns) {
+              const r = run.result || {};
+              const prClass = r.pass_rate >= 0.8 ? "benchmark-delta-positive" : r.pass_rate < 0.5 ? "benchmark-delta-negative" : "";
+              html += '<tr class="' + rowClass + '">';
+              html += "<td>" + configLabel + "</td>";
+              html += "<td>" + run.run_number + "</td>";
+              html += '<td class="' + prClass + '">' + ((r.pass_rate || 0) * 100).toFixed(0) + "% (" + (r.passed || 0) + "/" + (r.total || 0) + ")</td>";
+              if (hasTime) html += "<td>" + (r.time_seconds != null ? r.time_seconds.toFixed(1) : "—") + "</td>";
+              if (hasErrors) html += "<td>" + (r.errors || 0) + "</td>";
+              html += "</tr>";
+            }
+
+            // Average row
+            const rates = configRuns.map(r => (r.result || {}).pass_rate || 0);
+            const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+            const avgPrClass = avgRate >= 0.8 ? "benchmark-delta-positive" : avgRate < 0.5 ? "benchmark-delta-negative" : "";
+            html += '<tr class="benchmark-row-avg ' + rowClass + '">';
+            html += "<td>" + configLabel + "</td>";
+            html += "<td>Avg</td>";
+            html += '<td class="' + avgPrClass + '">' + (avgRate * 100).toFixed(0) + "%</td>";
+            if (hasTime) {
+              const times = configRuns.map(r => (r.result || {}).time_seconds).filter(t => t != null);
+              html += "<td>" + (times.length ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1) : "—") + "</td>";
+            }
+            if (hasErrors) html += "<td></td>";
+            html += "</tr>";
+          }
+          html += "</tbody></table>";
+
+          // Per-assertion detail for this eval
+          const runsWithExpectations = {};
+          for (const config of configGroups) {
+            runsWithExpectations[config] = evalRuns.filter(r => r.configuration === config && r.expectations && r.expectations.length > 0);
+          }
+          const hasAnyExpectations = Object.values(runsWithExpectations).some(runs => runs.length > 0);
+          if (hasAnyExpectations) {
+            // Collect all unique assertion texts across all configs
+            const allAssertions = [];
+            const seen = new Set();
+            for (const config of configGroups) {
+              for (const run of runsWithExpectations[config]) {
+                for (const exp of (run.expectations || [])) {
+                  if (!seen.has(exp.text)) {
+                    seen.add(exp.text);
+                    allAssertions.push(exp.text);
+                  }
+                }
+              }
+            }
+
+            html += '<table class="benchmark-table" style="margin-top: 0.5rem;">';
+            html += "<thead><tr><th>Assertion</th>";
+            for (const config of configGroups) {
+              const label = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+              html += "<th>" + escapeHtml(label) + "</th>";
+            }
+            html += "</tr></thead><tbody>";
+
+            for (const assertionText of allAssertions) {
+              html += "<tr><td>" + escapeHtml(assertionText) + "</td>";
+
+              for (const config of configGroups) {
+                html += "<td>";
+                for (const run of runsWithExpectations[config]) {
+                  const exp = (run.expectations || []).find(e => e.text === assertionText);
+                  if (exp) {
+                    const cls = exp.passed ? "benchmark-delta-positive" : "benchmark-delta-negative";
+                    const icon = exp.passed ? "\u2713" : "\u2717";
+                    html += '<span class="' + cls + '" title="Run ' + run.run_number + ': ' + escapeHtml(exp.evidence || "") + '">' + icon + "</span> ";
+                  } else {
+                    html += "— ";
+                  }
+                }
+                html += "</td>";
+              }
+              html += "</tr>";
+            }
+            html += "</tbody></table>";
+          }
+        }
+      }
+
+      // Notes
+      if (notes.length > 0) {
+        html += '<div class="benchmark-notes">';
+        html += "<h3>Analysis Notes</h3>";
+        html += "<ul>";
+        for (const note of notes) {
+          html += "<li>" + escapeHtml(note) + "</li>";
+        }
+        html += "</ul></div>";
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ---- Start ----
+    init();
+    renderBenchmark();
+  </script>
+</body>
+</html>
